@@ -1,12 +1,15 @@
 import type { LucideIcon } from 'lucide-react'
-import { useId, type InputHTMLAttributes } from 'react'
+import { useId, type ComponentPropsWithRef } from 'react'
 import { cn } from '../../lib/cn'
 
-interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
+interface FieldProps extends ComponentPropsWithRef<'input'> {
   label: string
   /** Keep the label for screen readers but hide it visually (e.g. search). */
   hideLabel?: boolean
   icon?: LucideIcon
+  /** Short text inside the field, before / after what's typed (e.g. "1 EUR =", "USD"). */
+  leadingText?: string
+  trailingText?: string
   hint?: string
   error?: string
   /** paper: field on a white screen. surface: field on a paper screen. */
@@ -18,7 +21,7 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
  * Text is 16px rather than Figma's 15px: iOS Safari zooms the page when
  * focusing any input smaller than 16px.
  */
-export function Field({ label, hideLabel = false, icon: Icon, hint, error, tone = 'paper', className, id, ...rest }: FieldProps) {
+export function Field({ label, hideLabel = false, icon: Icon, leadingText, trailingText, hint, error, tone = 'paper', className, id, ...rest }: FieldProps) {
   const autoId = useId()
   const inputId = id ?? autoId
   const hintId = `${inputId}-hint`
@@ -40,6 +43,7 @@ export function Field({ label, hideLabel = false, icon: Icon, hint, error, tone 
         )}
       >
         {Icon && <Icon aria-hidden className="size-5 shrink-0 text-muted" />}
+        {leadingText && <span className="shrink-0 text-[16px] leading-5 text-muted">{leadingText}</span>}
         <input
           id={inputId}
           aria-invalid={error ? true : undefined}
@@ -47,6 +51,7 @@ export function Field({ label, hideLabel = false, icon: Icon, hint, error, tone 
           className="min-w-0 flex-1 bg-transparent py-3.25 text-[16px] leading-5 text-ink outline-none placeholder:text-muted"
           {...rest}
         />
+        {trailingText && <span className="shrink-0 text-[16px] leading-5 text-muted">{trailingText}</span>}
       </div>
       {hint && !error && (
         <p id={hintId} className="text-caption text-muted">

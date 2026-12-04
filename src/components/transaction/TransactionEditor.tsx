@@ -1,7 +1,9 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useExchangeRate } from '../../hooks/useExchangeRate'
 import { useGoBack } from '../../hooks/useGoBack'
+import { HOME_CURRENCY, convertToUsdCents, parseRate } from '../../lib/currency'
 import { todayISO } from '../../lib/dates'
-import { formatMoney, parseMoney, toAmountInput } from '../../lib/money'
+import { formatMoney, parseMoney, sanitizeAmountInput, toAmountInput } from '../../lib/money'
 import { createTransaction, deleteTransaction, updateTransaction } from '../../lib/storage'
 import { knownMerchants, signedCents, transactionTitle } from '../../lib/transactions'
 import type { Category, Transaction, TransactionType } from '../../lib/types'
@@ -13,6 +15,8 @@ import { DateField } from '../ui/DateField'
 import { Field } from '../ui/Field'
 import { SegmentedControl } from '../ui/SegmentedControl'
 import { AmountInput } from './AmountInput'
+import { ConversionNote } from './ConversionNote'
+import { CurrencyPicker } from './CurrencyPicker'
 
 interface TransactionEditorProps {
   categories: Category[]
@@ -41,11 +45,22 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
   const isEdit = initial !== undefined
 
   const [type, setType] = useState<TransactionType>(initial?.type ?? defaultType)
-  const [amountText, setAmountText] = useState(initial ? toAmountInput(initial.amountCents) : '')
+  // A foreign amount is edited in its own currency; the USD figure follows from the rate.
+  const [currency, setCurrency] = useState(initial?.originalCurrency ?? HOME_CURRENCY)
+  const [amountText, setAmountText] = useState(() => {
+    if (!initial) return ''
+    return initial.originalCurrency && initial.originalAmountCents !== undefined
+      ? toAmountInput(initial.originalAmountCents, initial.originalCurrency)
+      : toAmountInput(initial.amountCents)
+  })
   const [merchant, setMerchant] = useState(initial?.merchant ?? '')
   const [date, setDate] = useState(initial?.date ?? todayISO())
   const [note, setNote] = useState(initial?.note ?? '')
   const [amountError, setAmountError] = useState<string>()
+  const [pickingCurrency, setPickingCurrency] = useState(false)
+  // Typed exchange rate; null means "use the one we fetched".
+  const [manualRate, setManualRate] = useState<string | null>(null)
+  const [rateError, setRateError] = useState<string>()
   const [saveError, setSaveError] = useState<string>()
   const [saving, setSaving] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -54,6 +69,39 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
   const categoriesOfType = categories.filter((c) => c.type === type)
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? categoriesOfType[0]?.id ?? '')
   const merchants = useMemo(() => knownMerchants(history), [history])
+  const recentCurrencies = useMemo(
+    () => [...new Set(history.flatMap((tx) => (tx.originalCurrency ? [tx.originalCurrency] : [])))],
+    [history],
+  )
+
+  const isForeign = currency !== HOME_CURRENCY
+  const rateState = useExchangeRate(
+    currency,
+    date,
+    initial?.originalCurrency && initial.exchangeRate
+      ? { currency: initial.originalCurrency, date: initial.date, rate: initial.exchangeRate }
+      : undefined,
+  )
+  const rate = !isForeign
+    ? 1
+    : manualRate !== null
+      ? parseRate(manualRate)
+      : rateState.status === 'ready'
+        ? rateState.rate
+        : null
+  const originalMinor = parseMoney(amountText, currency)
+  const usdCents = isForeign && originalMinor && rate ? convertToUsdCents(originalMinor, currency, rate) : null
+
+  function changeCurrency(next: string) {
+    setPickingCurrency(false)
+    if (next === currency) return
+    setCurrency(next)
+    // Keep the typed number, trimmed to the new currency's decimals (¥ has none).
+    const minor = parseMoney(sanitizeAmountInput(amountText, next), next)
+    setAmountText(minor ? toAmountInput(minor, next) : '')
+    setManualRate(null)
+    setRateError(undefined)
+  }
 
   function changeType(next: TransactionType) {
     setType(next)
@@ -72,19 +120,37 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    const amountCents = parseMoney(amountText)
-    if (!amountCents) {
-      setAmountError('Enter an amount above $0.')
+    if (!originalMinor) {
+      setAmountError(`Enter an amount above ${formatMoney(0, { currency, whole: true })}.`)
       amountRef.current?.focus()
       return
     }
     setAmountError(undefined)
+
+    if (isForeign && !rate) {
+      setRateError(
+        rateState.status === 'loading' && manualRate === null
+          ? 'Still getting the exchange rate. Try again in a moment.'
+          : 'Enter the exchange rate to save this.',
+      )
+      return
+    }
+    setRateError(undefined)
+
+    const amountCents = isForeign ? usdCents : originalMinor
+    if (!amountCents) {
+      setAmountError("That's less than 1 cent in US dollars.")
+      amountRef.current?.focus()
+      return
+    }
     setSaveError(undefined)
     setSaving(true)
 
+    const conversion = isForeign && rate ? { originalAmountCents: originalMinor, originalCurrency: currency, exchangeRate: rate } : {}
     const fields = {
       type,
       amountCents,
+      ...conversion,
       categoryId,
       date,
       merchant: merchant.trim() || undefined,
@@ -94,12 +160,13 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
     try {
       if (initial) {
         const updated: Transaction = { ...initial, ...fields }
-        // A changed amount or merchant makes the stored conversion / logo stale.
-        if (amountCents !== initial.amountCents) {
+        // Switched back to US dollars: drop the old conversion.
+        if (!isForeign) {
           delete updated.originalAmountCents
           delete updated.originalCurrency
           delete updated.exchangeRate
         }
+        // A changed merchant makes the stored logo domain stale.
         if (fields.merchant !== initial.merchant) delete updated.merchantDomain
         await updateTransaction(updated)
       } else {
@@ -160,11 +227,25 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
           value={amountText}
           onChange={(value) => {
             setAmountText(value)
-            if (amountError && parseMoney(value)) setAmountError(undefined)
+            if (amountError && parseMoney(value, currency)) setAmountError(undefined)
           }}
+          currency={currency}
+          onCurrencyClick={() => setPickingCurrency(true)}
           error={amountError}
           autoFocus={!isEdit}
-        />
+        >
+          <ConversionNote
+            currency={currency}
+            rateState={rateState}
+            manualRate={manualRate}
+            onManualRateChange={(value) => {
+              setManualRate(value)
+              if (rateError && value && parseRate(value)) setRateError(undefined)
+            }}
+            usdCents={usdCents}
+            rateError={rateError}
+          />
+        </AmountInput>
 
         <div className="flex flex-col gap-5.5 px-5 pb-6">
           <div className="flex flex-col gap-2.5">
@@ -211,6 +292,14 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
           />
         </div>
       </form>
+
+      <CurrencyPicker
+        open={pickingCurrency}
+        value={currency}
+        recent={recentCurrencies}
+        onSelect={changeCurrency}
+        onClose={() => setPickingCurrency(false)}
+      />
 
       {initial && (
         <ConfirmDialog

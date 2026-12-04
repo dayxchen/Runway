@@ -69,6 +69,16 @@ function assertValidTransaction(tx: TransactionInput): void {
   }
   if (!isISODate(tx.date)) throw new StorageError("That date doesn't look right.")
   if (!tx.categoryId) throw new StorageError('Pick a category.')
+  // A foreign amount must come with everything needed to explain it.
+  if (tx.originalCurrency !== undefined || tx.originalAmountCents !== undefined || tx.exchangeRate !== undefined) {
+    const complete =
+      /^[A-Z]{3}$/.test(tx.originalCurrency ?? '') &&
+      Number.isInteger(tx.originalAmountCents) &&
+      (tx.originalAmountCents ?? 0) > 0 &&
+      Number.isFinite(tx.exchangeRate) &&
+      (tx.exchangeRate ?? 0) > 0
+    if (!complete) throw new StorageError("The currency conversion is incomplete. Check the amount and rate.")
+  }
 }
 
 function readTransactions(): Transaction[] {

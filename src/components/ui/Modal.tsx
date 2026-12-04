@@ -11,6 +11,8 @@ interface ModalProps {
   initialFocus?: RefObject<HTMLElement | null>
   /** Ignore Esc and backdrop clicks, e.g. while something is saving. */
   locked?: boolean
+  /** Drop the default padding, for dialogs that lay out their own sections. */
+  flush?: boolean
   className?: string
   children: ReactNode
 }
@@ -19,7 +21,7 @@ interface ModalProps {
  * Modal built on the native <dialog>: the browser traps focus, makes the page
  * behind inert, and restores focus when it closes.
  */
-export function Modal({ open, onClose, labelledBy, describedBy, initialFocus, locked = false, className, children }: ModalProps) {
+export function Modal({ open, onClose, labelledBy, describedBy, initialFocus, locked = false, flush = false, className, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export function Modal({ open, onClose, labelledBy, describedBy, initialFocus, lo
       }}
       // A click on the backdrop lands on the <dialog> element itself.
       onClick={(e) => e.target === e.currentTarget && !locked && onClose()}
-      className={cn('m-auto w-[calc(100%-2.5rem)] max-w-[350px] rounded-sheet bg-surface p-6 text-ink backdrop:bg-ink/40', className)}
+      className={cn('m-auto w-[calc(100%-2.5rem)] max-w-[350px] rounded-sheet bg-surface text-ink backdrop:bg-ink/40', !flush && 'p-6', className)}
     >
       {children}
     </dialog>
