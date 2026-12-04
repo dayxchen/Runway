@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+/* Dark mode is driven by <html data-theme="dark"> (wired up in Phase 6). */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/*
+ * Raw design tokens. Values match the Figma color variables.
+ * Components never reference these directly: they use the Tailwind names
+ * defined in @theme below (bg-paper, text-ink, ...). Dark mode only has to
+ * redefine this block.
+ */
+:root {
+  --paper: #eef1f5;
+  --surface: #ffffff;
+  --ink: #14213d;
+  --muted: #6b7385;
+  --line: #dce1ea;
+  --marigold: #f2b632;
+  --marigold-soft: #fdf0cc;
+  --income: #2e7d5b;
+  --over: #c8423a;
+  --over-soft: #fbe3e1;
+
+  /*
+   * Category tints: the soft square behind a merchant's initial.
+   * marigold, green, red and blue are taken from the Figma screens;
+   * violet, teal and neutral extend the set so every default category
+   * gets its own tint.
+   */
+  --tint-marigold: var(--marigold-soft);
+  --tint-green: #ddefe6;
+  --tint-red: var(--over-soft);
+  --tint-blue: #dce6f7;
+  --tint-violet: #e9e3f7;
+  --tint-teal: #d7efed;
+  --tint-neutral: #e6e9ef;
+}
+
+/* Drop Tailwind's default palette so only our named tokens exist. */
+@theme {
+  --color-*: initial;
+}
+
+/* `inline` so utilities point at the variables above and follow dark mode. */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-marigold: var(--marigold);
+  --color-marigold-soft: var(--marigold-soft);
+  --color-income: var(--income);
+  --color-over: var(--over);
+  --color-over-soft: var(--over-soft);
+
+  --color-tint-marigold: var(--tint-marigold);
+  --color-tint-green: var(--tint-green);
+  --color-tint-red: var(--tint-red);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-violet: var(--tint-violet);
+  --color-tint-teal: var(--tint-teal);
+  --color-tint-neutral: var(--tint-neutral);
+}
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+
+  /* Corner radii used in Figma, named by role. */
+  --radius-tile: 12px; /* merchant logo square */
+  --radius-field: 14px; /* inputs, segmented toggle */
+  --radius-button: 16px; /* primary buttons, small cards */
+  --radius-sheet: 24px; /* white list containers */
+  --radius-hero: 32px; /* bottom corners of the Dashboard hero */
+
+  /* Type scale from Figma. Size / line height / tracking. */
+  --text-hero: 96px;
+  --text-hero--line-height: 96px;
+  --text-hero--letter-spacing: -0.04em;
+  --text-display: 72px;
+  --text-display--line-height: 76px;
+  --text-display--letter-spacing: -0.03em;
+  --text-title: 34px;
+  --text-title--line-height: 40px;
+  --text-title--letter-spacing: -0.02em;
+  --text-heading: 20px;
+  --text-heading--line-height: 26px;
+  --text-lead: 17px;
+  --text-lead--line-height: 24px;
+  --text-button: 16px;
+  --text-button--line-height: 22px;
+  --text-body: 15px;
+  --text-body--line-height: 20px;
+  --text-label: 14px;
+  --text-label--line-height: 18px;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+  --text-micro: 12px;
+  --text-micro--line-height: 16px;
+  --text-tab: 11px;
+  --text-tab--line-height: 14px;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* On wider screens the phone column sits on a slightly darker backdrop. */
+  @media (min-width: 640px) {
+    html {
+      background-color: var(--color-line);
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* One visible focus style for every interactive element (keyboard only). */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}

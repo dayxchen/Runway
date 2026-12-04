@@ -1,0 +1,69 @@
+/*
+ * App data model. All money is stored as integer cents (USD unless noted).
+ * Dates are plain "YYYY-MM-DD" strings so they never shift with time zones.
+ */
+
+export type TransactionType = 'income' | 'expense'
+export type Frequency = 'weekly' | 'biweekly' | 'monthly'
+
+export interface Transaction {
+  id: string
+  type: TransactionType
+  amountCents: number // always positive, in USD; `type` says which direction
+  originalAmountCents?: number // in the original currency's minor units
+  originalCurrency?: string // ISO 4217, e.g. "EUR"
+  exchangeRate?: number // rate used on that date (a rate, not money)
+  categoryId: string
+  date: string // "YYYY-MM-DD"
+  merchant?: string
+  merchantDomain?: string // e.g. "starbucks.com", for logos
+  note?: string
+  recurringId?: string
+  source: 'manual' | 'plaid'
+  plaidTransactionId?: string
+}
+
+/** Soft background tints for categories. Names map to Tailwind tokens (bg-tint-*). */
+export type CategoryTint = 'marigold' | 'green' | 'red' | 'blue' | 'violet' | 'teal' | 'neutral'
+
+/** Lucide icons available to categories. Names map to components in CategoryIcon.tsx. */
+export type CategoryIconName =
+  | 'utensils'
+  | 'shopping-cart'
+  | 'bus'
+  | 'shopping-bag'
+  | 'party-popper'
+  | 'receipt'
+  | 'ellipsis'
+  | 'banknote'
+  | 'hand-coins'
+
+export interface Category {
+  id: string
+  name: string
+  color: CategoryTint
+  icon: CategoryIconName
+  type: TransactionType
+}
+
+export interface Budget {
+  id: string
+  categoryId: string
+  month: string // "YYYY-MM"
+  limitCents: number
+}
+
+export interface Recurring {
+  id: string
+  type: TransactionType
+  amountCents: number
+  categoryId: string
+  merchant?: string
+  frequency: Frequency
+  nextDate: string // "YYYY-MM-DD"
+}
+
+export interface Settings {
+  paydayFrequency: Frequency
+  nextPayday: string // "YYYY-MM-DD"
+}

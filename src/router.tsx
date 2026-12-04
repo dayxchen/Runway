@@ -1,0 +1,37 @@
+import { createBrowserRouter } from 'react-router'
+import { RootLayout } from './components/layout/RootLayout'
+import { TabsLayout } from './components/layout/TabsLayout'
+import Activity from './pages/Activity'
+import AddTransaction from './pages/AddTransaction'
+import Budgets from './pages/Budgets'
+import ConnectBank from './pages/ConnectBank'
+import Dashboard from './pages/Dashboard'
+import DesignSystem from './pages/DesignSystem'
+import NotFound from './pages/NotFound'
+import RouteError from './pages/RouteError'
+import Settings from './pages/Settings'
+
+// Created once, outside React, as the React Router docs require.
+export const router = createBrowserRouter([
+  {
+    Component: RootLayout,
+    ErrorBoundary: RouteError,
+    children: [
+      {
+        // Tab screens share the bottom tab bar.
+        Component: TabsLayout,
+        children: [
+          { index: true, Component: Dashboard },
+          { path: 'activity', Component: Activity },
+          { path: 'budgets', Component: Budgets },
+          { path: 'settings', Component: Settings },
+          { path: 'design', Component: DesignSystem },
+          { path: '*', Component: NotFound },
+        ],
+      },
+      // Full-screen pages without the tab bar.
+      { path: 'add', Component: AddTransaction },
+      { path: 'connect-bank', Component: ConnectBank },
+    ],
+  },
+])
