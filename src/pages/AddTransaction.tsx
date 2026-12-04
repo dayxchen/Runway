@@ -1,12 +1,30 @@
-import { Plus } from 'lucide-react'
+import { useSearchParams } from 'react-router'
 import { FullScreenLayout } from '../components/layout/FullScreenLayout'
-import { EmptyState } from '../components/ui/States'
+import { TransactionEditor } from '../components/transaction/TransactionEditor'
+import { ErrorState, LoadingState } from '../components/ui/States'
+import { useLoad } from '../hooks/useLoad'
+import { listCategories, listTransactions } from '../lib/storage'
 
-/** Add / edit a transaction. The form is built in Phase 2. */
+const loadFormData = () => Promise.all([listCategories(), listTransactions()])
+
+/** /add, or /add?type=income to start on Income. */
 export default function AddTransaction() {
+  const [params] = useSearchParams()
+  const defaultType = params.get('type') === 'income' ? 'income' : 'expense'
+  const data = useLoad(loadFormData)
+
+  if (data.status === 'ready') {
+    const [categories, history] = data.data
+    return <TransactionEditor categories={categories} history={history} defaultType={defaultType} />
+  }
+
   return (
-    <FullScreenLayout title="Add expense" nav="close">
-      <EmptyState icon={Plus} title="Almost ready" body="This is where you'll add expenses and income in a few taps." className="my-auto" />
+    <FullScreenLayout title={`Add ${defaultType}`}>
+      {data.status === 'loading' ? (
+        <LoadingState label="Getting things ready…" className="my-auto" />
+      ) : (
+        <ErrorState body={data.error.message} onRetry={data.reload} className="my-auto" />
+      )}
     </FullScreenLayout>
   )
 }

@@ -1,12 +1,23 @@
 import { Wallet } from 'lucide-react'
+import { useMemo } from 'react'
+import { TransactionRow } from '../components/TransactionRow'
 import { ButtonLink } from '../components/ui/Button'
-import { EmptyState } from '../components/ui/States'
+import { Sheet } from '../components/ui/Sheet'
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
+import { useLoad } from '../hooks/useLoad'
+import { listCategories, listTransactions } from '../lib/storage'
+import type { Category, Transaction } from '../lib/types'
+
+const RECENT_COUNT = 4
+const loadDashboard = () => Promise.all([listTransactions(), listCategories()])
 
 /**
- * Home. Phase 1 shows the hero frame and the first-run empty state;
- * the Safe to spend number, bar and lists arrive in Phase 3.
+ * Home. The Safe to spend number, month bar and Coming up arrive in
+ * Phase 3; for now the hero is a placeholder and Recent is live.
  */
 export default function Dashboard() {
+  const data = useLoad(loadDashboard)
+
   return (
     <>
       <title>Safe to Spend</title>
@@ -24,17 +35,44 @@ export default function Dashboard() {
       </section>
 
       <div className="flex flex-1 flex-col px-5 pt-6 pb-8">
-        <EmptyState
-          icon={Wallet}
-          title="Nothing here yet"
-          body="Add your first expense or paycheck. It only takes a few taps."
-          action={
-            <ButtonLink to="/add" size="sm">
-              Add expense
-            </ButtonLink>
-          }
-        />
+        {data.status === 'loading' && <LoadingState />}
+        {data.status === 'error' && <ErrorState body={data.error.message} onRetry={data.reload} />}
+        {data.status === 'ready' && <Recent transactions={data.data[0]} categories={data.data[1]} />}
       </div>
     </>
+  )
+}
+
+function Recent({ transactions, categories }: { transactions: Transaction[]; categories: Category[] }) {
+  const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
+
+  if (transactions.length === 0) {
+    return (
+      <EmptyState
+        icon={Wallet}
+        title="Nothing here yet"
+        body="Add your first expense or paycheck. It only takes a few taps."
+        action={
+          <ButtonLink to="/add" size="sm">
+            Add expense
+          </ButtonLink>
+        }
+      />
+    )
+  }
+
+  return (
+    <section aria-labelledby="recent" className="flex flex-col gap-3">
+      <h2 id="recent" className="font-display text-heading font-semibold text-ink">
+        Recent
+      </h2>
+      <Sheet as="ul">
+        {transactions.slice(0, RECENT_COUNT).map((tx) => (
+          <li key={tx.id}>
+            <TransactionRow transaction={tx} category={categoryById.get(tx.categoryId)} to={`/transactions/${tx.id}`} />
+          </li>
+        ))}
+      </Sheet>
+    </section>
   )
 }

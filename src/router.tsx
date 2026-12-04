@@ -7,6 +7,7 @@ import Budgets from './pages/Budgets'
 import ConnectBank from './pages/ConnectBank'
 import Dashboard from './pages/Dashboard'
 import DesignSystem from './pages/DesignSystem'
+import EditTransaction from './pages/EditTransaction'
 import NotFound from './pages/NotFound'
 import RouteError from './pages/RouteError'
 import Settings from './pages/Settings'
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       },
       // Full-screen pages without the tab bar.
       { path: 'add', Component: AddTransaction },
+      { path: 'transactions/:id', Component: EditTransaction },
       { path: 'connect-bank', Component: ConnectBank },
     ],
   },

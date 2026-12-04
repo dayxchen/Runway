@@ -64,6 +64,27 @@ export function formatMoney(minorUnits: number, options: FormatOptions = {}): st
   return text
 }
 
+/** Minor units → editable text: 650 → "6.50", 600 → "6", 0 → "". */
+export function toAmountInput(minorUnits: number, currency = 'USD'): string {
+  if (minorUnits <= 0) return ''
+  const text = toDecimalString(minorUnits, minorUnitDigits(currency))
+  return text.replace(/\.0+$/, '')
+}
+
+/**
+ * Cleans amount-field input as the person types: digits and one decimal
+ * point, at most `digits` decimals and 7 whole digits. A decimal comma
+ * (European iOS keypads) is treated as a point.
+ */
+export function sanitizeAmountInput(raw: string, currency = 'USD'): string {
+  const digits = minorUnitDigits(currency)
+  const cleaned = raw.replace(/,/g, '.').replace(/[^\d.]/g, '')
+  const [whole = '', ...rest] = cleaned.split('.')
+  const wholePart = whole.replace(/^0+(?=\d)/, '').slice(0, 7)
+  if (rest.length === 0 || digits === 0) return wholePart
+  return `${wholePart || '0'}.${rest.join('').slice(0, digits)}`
+}
+
 /**
  * Parses what a person typed ("12", "12.5", "$1,234.56") into integer minor
  * units. Returns null for anything that isn't a valid non-negative amount.

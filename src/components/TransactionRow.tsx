@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { cn } from '../lib/cn'
 import { formatMoney } from '../lib/money'
 import { signedCents, transactionDetail, transactionTitle } from '../lib/transactions'
@@ -8,12 +9,12 @@ interface TransactionRowProps {
   transaction: Transaction
   /** Missing if the category was deleted; the row still renders. */
   category?: Category
-  /** Makes the row a button (tap to edit). */
-  onSelect?: (transaction: Transaction) => void
+  /** Makes the whole row a link, e.g. to the edit screen. */
+  to?: string
 }
 
 /** One transaction: tile, title + detail, signed amount (Figma: Transaction row). */
-export function TransactionRow({ transaction, category, onSelect }: TransactionRowProps) {
+export function TransactionRow({ transaction, category, to }: TransactionRowProps) {
   const title = transactionTitle(transaction, category)
   const isIncome = transaction.type === 'income'
 
@@ -31,13 +32,13 @@ export function TransactionRow({ transaction, category, onSelect }: TransactionR
   )
 
   // -mx-2/px-2 gives hover and focus states a little breathing room.
-  const layout = '-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-tile px-2 py-2.5 text-left'
+  const layout = '-mx-2 flex items-center gap-3 rounded-tile px-2 py-2.5 text-left'
 
-  if (!onSelect) return <div className={layout}>{content}</div>
+  if (!to) return <div className={layout}>{content}</div>
 
   return (
-    <button type="button" onClick={() => onSelect(transaction)} className={cn(layout, 'transition-colors hover:bg-paper/70 active:bg-paper')}>
+    <Link to={to} className={cn(layout, 'transition-colors hover:bg-paper/70 active:bg-paper')}>
       {content}
-    </button>
+    </Link>
   )
 }

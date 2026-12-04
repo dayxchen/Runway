@@ -1,9 +1,9 @@
 import { LoaderCircle } from 'lucide-react'
-import type { ButtonHTMLAttributes } from 'react'
+import type { ComponentPropsWithRef } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { cn } from '../../lib/cn'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost'
 type Size = 'md' | 'sm'
 
 interface StyleProps {
@@ -17,7 +17,8 @@ const variants: Record<Variant, string> = {
   primary: 'bg-ink text-surface hover:bg-ink/90',
   secondary: 'bg-paper text-ink hover:bg-line',
   ghost: 'bg-transparent text-ink hover:bg-paper',
-  danger: 'bg-over-soft text-over hover:bg-over-soft/70',
+  danger: 'bg-over text-surface hover:bg-over/90', // confirming a destructive action
+  'danger-ghost': 'bg-transparent text-over hover:bg-over-soft', // offering one
 }
 
 const sizes: Record<Size, string> = {
@@ -37,7 +38,7 @@ function buttonClasses({ variant = 'primary', size = 'md', block = false }: Styl
   )
 }
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, StyleProps {
+interface ButtonProps extends ComponentPropsWithRef<'button'>, StyleProps {
   /** Shows a spinner and blocks clicks while an action runs. */
   loading?: boolean
 }

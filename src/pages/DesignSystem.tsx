@@ -104,8 +104,11 @@ export default function DesignSystem() {
           <Button block variant="secondary">
             Secondary
           </Button>
+          <Button block variant="danger-ghost">
+            Delete expense
+          </Button>
           <Button block variant="danger">
-            Delete transaction
+            Yes, delete it
           </Button>
           <Button block loading>
             Saving…
@@ -152,7 +155,7 @@ export default function DesignSystem() {
         <Sheet as="ul">
           {sampleTransactions.map((tx) => (
             <li key={tx.id}>
-              <TransactionRow transaction={tx} category={categoryById.get(tx.categoryId)} onSelect={() => {}} />
+              <TransactionRow transaction={tx} category={categoryById.get(tx.categoryId)} />
             </li>
           ))}
         </Sheet>

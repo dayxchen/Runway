@@ -6,10 +6,13 @@
  * Components import these functions; they never touch localStorage directly.
  */
 import { DEFAULT_CATEGORIES } from './categories'
-import type { Category } from './types'
+import { isISODate } from './dates'
+import { newId } from './id'
+import type { Category, Transaction } from './types'
 
 const KEYS = {
   categories: 'sts:categories:v1',
+  transactions: 'sts:transactions:v1',
 } as const
 
 export class StorageError extends Error {
@@ -51,4 +54,58 @@ export async function listCategories(): Promise<Category[]> {
   if (stored) return stored
   write(KEYS.categories, DEFAULT_CATEGORIES)
   return DEFAULT_CATEGORIES
+}
+
+// --- Transactions ---
+
+export type TransactionInput = Omit<Transaction, 'id'>
+
+/** Guards the data rules no matter which screen saves. */
+function assertValidTransaction(tx: TransactionInput): void {
+  if (!Number.isInteger(tx.amountCents) || tx.amountCents <= 0) {
+    throw new StorageError('The amount must be more than $0.')
+  }
+  if (!isISODate(tx.date)) throw new StorageError("That date doesn't look right.")
+  if (!tx.categoryId) throw new StorageError('Pick a category.')
+}
+
+function readTransactions(): Transaction[] {
+  return read<Transaction[]>(KEYS.transactions) ?? []
+}
+
+/** Newest first. Same-day entries keep the order they were added (latest on top). */
+export async function listTransactions(): Promise<Transaction[]> {
+  return readTransactions()
+    .map((tx, index) => ({ tx, index }))
+    .sort((a, b) => b.tx.date.localeCompare(a.tx.date) || b.index - a.index)
+    .map(({ tx }) => tx)
+}
+
+export async function getTransaction(id: string): Promise<Transaction | null> {
+  return readTransactions().find((tx) => tx.id === id) ?? null
+}
+
+export async function createTransaction(input: TransactionInput): Promise<Transaction> {
+  assertValidTransaction(input)
+  const tx: Transaction = { ...input, id: newId() }
+  write(KEYS.transactions, [...readTransactions(), tx])
+  return tx
+}
+
+export async function updateTransaction(tx: Transaction): Promise<Transaction> {
+  assertValidTransaction(tx)
+  const all = readTransactions()
+  if (!all.some((t) => t.id === tx.id)) throw new StorageError('This transaction no longer exists.')
+  write(
+    KEYS.transactions,
+    all.map((t) => (t.id === tx.id ? tx : t)),
+  )
+  return tx
+}
+
+export async function deleteTransaction(id: string): Promise<void> {
+  write(
+    KEYS.transactions,
+    readTransactions().filter((t) => t.id !== id),
+  )
 }
