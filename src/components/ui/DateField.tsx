@@ -7,6 +7,9 @@ interface DateFieldProps {
   label: string
   value: string // "YYYY-MM-DD"
   onChange: (value: string) => void
+  /** Earliest date the picker allows ("YYYY-MM-DD"). */
+  min?: string
+  hint?: string
   className?: string
 }
 
@@ -15,8 +18,9 @@ interface DateFieldProps {
  * <input type="date"> sits invisibly on top: tapping anywhere opens the
  * phone's native date picker, and screen readers get the native control.
  */
-export function DateField({ label, value, onChange, className }: DateFieldProps) {
+export function DateField({ label, value, onChange, min, hint, className }: DateFieldProps) {
   const id = useId()
+  const hintId = `${id}-hint`
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -32,6 +36,8 @@ export function DateField({ label, value, onChange, className }: DateFieldProps)
           id={id}
           type="date"
           required
+          min={min}
+          aria-describedby={hint ? hintId : undefined}
           value={value}
           // Clearing the native input gives "", which isn't a valid date: fall back to today.
           onChange={(e) => onChange(e.target.value || todayISO())}
@@ -46,6 +52,11 @@ export function DateField({ label, value, onChange, className }: DateFieldProps)
           className="absolute inset-0 size-full cursor-pointer opacity-0"
         />
       </div>
+      {hint && (
+        <p id={hintId} className="text-caption text-muted">
+          {hint}
+        </p>
+      )}
     </div>
   )
 }

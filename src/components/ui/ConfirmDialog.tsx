@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useId, useRef } from 'react'
 import { Button } from './Button'
+import { Modal } from './Modal'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -13,44 +14,25 @@ interface ConfirmDialogProps {
   onCancel: () => void
 }
 
-/**
- * Modal confirmation built on the native <dialog>: focus is trapped, Esc
- * closes it and the page behind is inert, all handled by the browser.
- */
+/** Asks before a destructive action. Focus starts on Cancel so Enter can't delete by accident. */
 export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel = 'Cancel', busy = false, onConfirm, onCancel }: ConfirmDialogProps) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
   const cancelRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    if (open && !dialog.open) {
-      dialog.showModal()
-      // Start on the safe choice so Enter doesn't delete by accident.
-      cancelRef.current?.focus()
-    }
-    if (!open && dialog.open) dialog.close()
-  }, [open])
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="confirm-title"
-      aria-describedby={body ? 'confirm-body' : undefined}
-      // Esc fires "cancel"; keep React state as the source of truth.
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!busy) onCancel()
-      }}
-      // A click on the backdrop lands on the <dialog> element itself.
-      onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}
-      className="m-auto w-[calc(100%-2.5rem)] max-w-[350px] rounded-sheet bg-surface p-6 text-ink backdrop:bg-ink/40"
+    <Modal
+      open={open}
+      onClose={onCancel}
+      labelledBy={`${id}-title`}
+      describedBy={body ? `${id}-body` : undefined}
+      initialFocus={cancelRef}
+      locked={busy}
     >
-      <h2 id="confirm-title" className="font-display text-heading font-semibold">
+      <h2 id={`${id}-title`} className="font-display text-heading font-semibold">
         {title}
       </h2>
       {body && (
-        <p id="confirm-body" className="mt-2 text-body text-muted">
+        <p id={`${id}-body`} className="mt-2 text-body text-muted">
           {body}
         </p>
       )}
@@ -62,6 +44,6 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel = '
           {cancelLabel}
         </Button>
       </div>
-    </dialog>
+    </Modal>
   )
 }

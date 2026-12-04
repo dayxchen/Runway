@@ -64,6 +64,14 @@ export function formatMoney(minorUnits: number, options: FormatOptions = {}): st
   return text
 }
 
+/**
+ * Rounds cents down to a whole dollar: 28470 → 28400, −4030 → −4100.
+ * Used for "safe to spend" figures so we never show more than is really there.
+ */
+export function floorToDollar(cents: number): number {
+  return Math.floor(cents / 100) * 100
+}
+
 /** Minor units → editable text: 650 → "6.50", 600 → "6", 0 → "". */
 export function toAmountInput(minorUnits: number, currency = 'USD'): string {
   if (minorUnits <= 0) return ''

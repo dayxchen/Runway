@@ -1,4 +1,4 @@
-import { Landmark, Palette } from 'lucide-react'
+import { CalendarDays, Landmark, Palette } from 'lucide-react'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { Screen } from '../components/layout/Screen'
 import { LinkRow } from '../components/ui/LinkRow'
@@ -6,7 +6,10 @@ import { SectionLabel } from '../components/ui/SectionLabel'
 import { Sheet } from '../components/ui/Sheet'
 import { ErrorState, LoadingState } from '../components/ui/States'
 import { useLoad } from '../hooks/useLoad'
-import { listCategories } from '../lib/storage'
+import { formatShortDate, todayISO } from '../lib/dates'
+import { nextPayday } from '../lib/safeToSpend'
+import { FREQUENCY_LABELS } from '../lib/schedule'
+import { getSettings, listCategories } from '../lib/storage'
 
 /** Leading tile for settings rows that aren't categories. */
 function IconTile({ icon: Icon }: { icon: typeof Landmark }) {
@@ -15,6 +18,18 @@ function IconTile({ icon: Icon }: { icon: typeof Landmark }) {
       <Icon className="size-5" />
     </span>
   )
+}
+
+function PaydayRow() {
+  const settings = useLoad(getSettings)
+
+  if (settings.status === 'loading') return <LoadingState label="Getting your payday…" />
+  if (settings.status === 'error') return <ErrorState title="Couldn't load your payday" body={settings.error.message} onRetry={settings.reload} />
+
+  const description = settings.data
+    ? `${FREQUENCY_LABELS[settings.data.paydayFrequency]} · next on ${formatShortDate(nextPayday(settings.data, todayISO()).date)}`
+    : "Not set yet. We're using the end of the month."
+  return <LinkRow to="/settings/payday" leading={<IconTile icon={CalendarDays} />} title="Payday" description={description} />
 }
 
 function CategoryList() {
@@ -42,6 +57,13 @@ function CategoryList() {
 export default function Settings() {
   return (
     <Screen title="Settings" className="gap-6">
+      <section aria-labelledby="settings-money" className="flex flex-col gap-2">
+        <SectionLabel id="settings-money">Money</SectionLabel>
+        <Sheet>
+          <PaydayRow />
+        </Sheet>
+      </section>
+
       <section aria-labelledby="settings-bank" className="flex flex-col gap-2">
         <SectionLabel id="settings-bank">Bank</SectionLabel>
         <Sheet>

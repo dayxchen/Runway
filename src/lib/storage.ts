@@ -8,11 +8,13 @@
 import { DEFAULT_CATEGORIES } from './categories'
 import { isISODate } from './dates'
 import { newId } from './id'
-import type { Category, Transaction } from './types'
+import type { Category, Recurring, Settings, Transaction } from './types'
 
 const KEYS = {
   categories: 'sts:categories:v1',
   transactions: 'sts:transactions:v1',
+  recurring: 'sts:recurring:v1',
+  settings: 'sts:settings:v1',
 } as const
 
 export class StorageError extends Error {
@@ -108,4 +110,23 @@ export async function deleteTransaction(id: string): Promise<void> {
     KEYS.transactions,
     readTransactions().filter((t) => t.id !== id),
   )
+}
+
+// --- Recurring items (managed from Settings in Phase 6) ---
+
+export async function listRecurring(): Promise<Recurring[]> {
+  return read<Recurring[]>(KEYS.recurring) ?? []
+}
+
+// --- Settings ---
+
+/** Null until the person sets their payday. */
+export async function getSettings(): Promise<Settings | null> {
+  return read<Settings>(KEYS.settings)
+}
+
+export async function saveSettings(settings: Settings): Promise<Settings> {
+  if (!isISODate(settings.nextPayday)) throw new StorageError("That payday date doesn't look right.")
+  write(KEYS.settings, settings)
+  return settings
 }

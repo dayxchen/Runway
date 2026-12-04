@@ -1,77 +1,131 @@
 import { Wallet } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
+import { ComingUp } from '../components/dashboard/ComingUp'
+import { SafeToSpendDetails } from '../components/dashboard/SafeToSpendDetails'
+import { SafeToSpendHero } from '../components/dashboard/SafeToSpendHero'
+import { SpendingChart, type SpendingDatum } from '../components/dashboard/SpendingChart'
 import { TransactionRow } from '../components/TransactionRow'
 import { ButtonLink } from '../components/ui/Button'
 import { Sheet } from '../components/ui/Sheet'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
 import { useLoad } from '../hooks/useLoad'
-import { listCategories, listTransactions } from '../lib/storage'
+import { todayISO } from '../lib/dates'
+import { calculateSafeToSpend, spendingByCategory } from '../lib/safeToSpend'
+import { getSettings, listCategories, listRecurring, listTransactions } from '../lib/storage'
 import type { Category, Transaction } from '../lib/types'
 
 const RECENT_COUNT = 4
-const loadDashboard = () => Promise.all([listTransactions(), listCategories()])
+const CHART_CATEGORIES = 5 // the rest fold into "Everything else"
 
-/**
- * Home. The Safe to spend number, month bar and Coming up arrive in
- * Phase 3; for now the hero is a placeholder and Recent is live.
- */
+const loadDashboard = () => Promise.all([listTransactions(), listCategories(), listRecurring(), getSettings()])
+
 export default function Dashboard() {
   const data = useLoad(loadDashboard)
+  const [explaining, setExplaining] = useState(false)
+
+  const view = useMemo(() => {
+    if (data.status !== 'ready') return null
+    const [transactions, categories, recurring, settings] = data.data
+    const today = todayISO()
+    return {
+      transactions,
+      categoryById: new Map(categories.map((c) => [c.id, c])),
+      summary: calculateSafeToSpend({ transactions, recurring, settings, today }),
+      month: today.slice(0, 7),
+    }
+  }, [data])
 
   return (
     <>
       <title>Safe to Spend</title>
-      <section
-        aria-labelledby="safe-to-spend"
-        className="rounded-b-hero bg-marigold px-6 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-7 text-ink"
-      >
-        <p className="text-button font-semibold">Hi there</p>
-        <div className="flex flex-col gap-1 pt-7">
-          <h1 id="safe-to-spend" className="text-button font-medium">
-            Safe to spend
-          </h1>
-          <p className="text-body">Add your income and a few expenses, and we'll work out what you can spend until payday.</p>
-        </div>
-      </section>
+      <SafeToSpendHero summary={view?.summary ?? null} onExplain={() => setExplaining(true)} />
 
-      <div className="flex flex-1 flex-col px-5 pt-6 pb-8">
-        {data.status === 'loading' && <LoadingState />}
-        {data.status === 'error' && <ErrorState body={data.error.message} onRetry={data.reload} />}
-        {data.status === 'ready' && <Recent transactions={data.data[0]} categories={data.data[1]} />}
+      <div className="flex flex-1 flex-col gap-7 px-5 pt-6 pb-8">
+        {data.status === 'loading' && <LoadingState label="Working out your number…" />}
+        {data.status === 'error' && (
+          <ErrorState title="Couldn't load your numbers" body={data.error.message} onRetry={data.reload} />
+        )}
+        {view && view.transactions.length === 0 && (
+          <EmptyState
+            icon={Wallet}
+            title="Nothing here yet"
+            body="Add your first expense or paycheck. It only takes a few taps."
+            action={
+              <ButtonLink to="/add" size="sm">
+                Add expense
+              </ButtonLink>
+            }
+          />
+        )}
+        {view && view.transactions.length > 0 && (
+          <>
+            <ComingUp bills={view.summary.bills} categoryById={view.categoryById} />
+            <Recent transactions={view.transactions} categoryById={view.categoryById} />
+            <SpendingThisMonth transactions={view.transactions} categoryById={view.categoryById} month={view.month} />
+          </>
+        )}
       </div>
+
+      {view && <SafeToSpendDetails summary={view.summary} open={explaining} onClose={() => setExplaining(false)} />}
     </>
   )
 }
 
-function Recent({ transactions, categories }: { transactions: Transaction[]; categories: Category[] }) {
-  const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
+interface ListProps {
+  transactions: Transaction[]
+  categoryById: Map<string, Category>
+}
 
-  if (transactions.length === 0) {
-    return (
-      <EmptyState
-        icon={Wallet}
-        title="Nothing here yet"
-        body="Add your first expense or paycheck. It only takes a few taps."
-        action={
-          <ButtonLink to="/add" size="sm">
-            Add expense
-          </ButtonLink>
-        }
-      />
-    )
-  }
+function SectionHeader({ id, title, link }: { id: string; title: string; link?: { to: string; label: string } }) {
+  return (
+    <div className="flex items-baseline justify-between">
+      <h2 id={id} className="font-display text-heading font-semibold text-ink">
+        {title}
+      </h2>
+      {link && (
+        <Link to={link.to} className="rounded-tile px-1 text-label font-semibold text-ink underline-offset-2 hover:underline">
+          {link.label}
+        </Link>
+      )}
+    </div>
+  )
+}
 
+function Recent({ transactions, categoryById }: ListProps) {
   return (
     <section aria-labelledby="recent" className="flex flex-col gap-3">
-      <h2 id="recent" className="font-display text-heading font-semibold text-ink">
-        Recent
-      </h2>
+      <SectionHeader id="recent" title="Recent" link={{ to: '/activity', label: 'See all' }} />
       <Sheet as="ul">
         {transactions.slice(0, RECENT_COUNT).map((tx) => (
           <li key={tx.id}>
             <TransactionRow transaction={tx} category={categoryById.get(tx.categoryId)} to={`/transactions/${tx.id}`} />
           </li>
         ))}
+      </Sheet>
+    </section>
+  )
+}
+
+function SpendingThisMonth({ transactions, categoryById, month }: ListProps & { month: string }) {
+  const data = useMemo<SpendingDatum[]>(() => {
+    const totals = spendingByCategory(transactions, month)
+    const all = totals.reduce((sum, t) => sum + t.cents, 0)
+    const top = totals.slice(0, CHART_CATEGORIES).map((t) => ({ name: categoryById.get(t.categoryId)?.name ?? 'Uncategorized', cents: t.cents }))
+    const restCents = totals.slice(CHART_CATEGORIES).reduce((sum, t) => sum + t.cents, 0)
+    if (restCents > 0) top.push({ name: 'Everything else', cents: restCents })
+    return top.map((d) => ({ ...d, percent: Math.round((d.cents * 100) / all) }))
+  }, [transactions, categoryById, month])
+
+  return (
+    <section aria-labelledby="spending" className="flex flex-col gap-3">
+      <SectionHeader id="spending" title="Spending this month" />
+      <Sheet className="px-4 py-3.5">
+        {data.length === 0 ? (
+          <p className="py-2 text-body text-muted">No spending yet this month. Nice.</p>
+        ) : (
+          <SpendingChart data={data} />
+        )}
       </Sheet>
     </section>
   )

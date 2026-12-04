@@ -19,6 +19,11 @@ function shortDate(date: Date): string {
   return format(date, isSameYear(date, new Date()) ? 'EEE, MMM d' : 'EEE, MMM d, yyyy')
 }
 
+/** "Fri, Dec 12" from "YYYY-MM-DD" (year added when it isn't this year). */
+export function formatShortDate(iso: string): string {
+  return shortDate(parseISO(iso))
+}
+
 /** Activity day headers: "Today", "Yesterday", "Mon, Nov 30". */
 export function dayLabel(iso: string): string {
   const date = parseISO(iso)
