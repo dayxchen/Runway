@@ -13,7 +13,7 @@
   --paper: #eef1f5;
   --surface: #ffffff;
   --ink: #14213d;
-  --muted: #6b7385;
+  --muted: #646c7e; /* Figma #6B7385, darkened to pass WCAG AA (4.5:1) on paper */
   --line: #dce1ea;
   --marigold: #f2b632;
   --marigold-soft: #fdf0cc;
