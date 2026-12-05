@@ -1,10 +1,10 @@
 import { LoaderCircle, RefreshCw } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { HOME_CURRENCY, currencyName, formatRate, sanitizeRateInput } from '../../lib/currency'
 import { formatShortDate } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
 import type { RateState } from '../../hooks/useExchangeRate'
 import { Field } from '../ui/Field'
+import { TextButton } from '../ui/TextButton'
 
 interface ConversionNoteProps {
   currency: string
@@ -15,20 +15,6 @@ interface ConversionNoteProps {
   /** The amount in US cents, once there's an amount and a rate. */
   usdCents: number | null
   rateError?: string
-}
-
-/** Small text button used for "Enter it yourself" / "Try again". */
-function TextButton({ children, onClick, label }: { children: ReactNode; onClick: () => void; label?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="relative inline-flex items-center gap-1 font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
-    >
-      {children}
-    </button>
-  )
 }
 
 /**

@@ -83,6 +83,18 @@ export default function Settings() {
         <Sheet>
           <LinkRow to="/design" leading={<IconTile icon={Palette} />} title="Design system" description="Colors, type and components" />
         </Sheet>
+        {/* Credits for the free services we use (Hunter asks for a link back). */}
+        <p className="px-1 text-caption text-muted">
+          Company logos by{' '}
+          <a href="https://hunter.io/api/logo" target="_blank" rel="noopener" className="font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink">
+            Hunter
+          </a>
+          . Exchange rates by{' '}
+          <a href="https://frankfurter.dev" target="_blank" rel="noopener" className="font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink">
+            Frankfurter
+          </a>
+          .
+        </p>
       </section>
     </Screen>
   )

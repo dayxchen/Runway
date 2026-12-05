@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { cn } from '../lib/cn'
+import { transactionDomain } from '../lib/merchants'
 import { formatMoney } from '../lib/money'
 import { signedCents, transactionDetail, transactionTitle } from '../lib/transactions'
 import type { Category, Transaction } from '../lib/types'
@@ -20,7 +21,7 @@ export function TransactionRow({ transaction, category, to }: TransactionRowProp
 
   const content = (
     <>
-      <MerchantTile name={title} tint={category?.color ?? 'neutral'} />
+      <MerchantTile name={title} tint={category?.color ?? 'neutral'} domain={transactionDomain(transaction)} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-body font-semibold text-ink">{title}</span>
         <span className="truncate text-caption text-muted">{transactionDetail(transaction, category)}</span>

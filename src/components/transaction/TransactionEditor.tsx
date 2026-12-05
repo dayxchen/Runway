@@ -3,6 +3,7 @@ import { useExchangeRate } from '../../hooks/useExchangeRate'
 import { useGoBack } from '../../hooks/useGoBack'
 import { HOME_CURRENCY, convertToUsdCents, parseRate } from '../../lib/currency'
 import { todayISO } from '../../lib/dates'
+import { domainForMerchant, normalizeDomain } from '../../lib/merchants'
 import { formatMoney, parseMoney, sanitizeAmountInput, toAmountInput } from '../../lib/money'
 import { createTransaction, deleteTransaction, updateTransaction } from '../../lib/storage'
 import { knownMerchants, signedCents, transactionTitle } from '../../lib/transactions'
@@ -17,6 +18,7 @@ import { SegmentedControl } from '../ui/SegmentedControl'
 import { AmountInput } from './AmountInput'
 import { ConversionNote } from './ConversionNote'
 import { CurrencyPicker } from './CurrencyPicker'
+import { MerchantWebsite } from './MerchantWebsite'
 
 interface TransactionEditorProps {
   categories: Category[]
@@ -42,6 +44,7 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
   const goBack = useGoBack()
   const formId = useId()
   const amountRef = useRef<HTMLInputElement>(null)
+  const websiteRef = useRef<HTMLInputElement>(null)
   const isEdit = initial !== undefined
 
   const [type, setType] = useState<TransactionType>(initial?.type ?? defaultType)
@@ -54,6 +57,11 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
       : toAmountInput(initial.amountCents)
   })
   const [merchant, setMerchant] = useState(initial?.merchant ?? '')
+  // Website for the logo. Filled in for known merchants until the person types their own.
+  const initialSuggestion = domainForMerchant(initial?.merchant)
+  const [website, setWebsite] = useState(initial?.merchantDomain ?? initialSuggestion ?? '')
+  const [websiteTyped, setWebsiteTyped] = useState(Boolean(initial?.merchantDomain && initial.merchantDomain !== initialSuggestion))
+  const [websiteError, setWebsiteError] = useState<string>()
   const [date, setDate] = useState(initial?.date ?? todayISO())
   const [note, setNote] = useState(initial?.note ?? '')
   const [amountError, setAmountError] = useState<string>()
@@ -116,6 +124,8 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
     // Typed or picked a merchant used before? Pre-pick its last category.
     const known = merchants.get(value.trim().toLowerCase())
     if (known && known.type === type) setCategoryId(known.categoryId)
+    // ...and its website: the one used last time, or from our list of common shops.
+    if (!websiteTyped) setWebsite(known?.domain ?? domainForMerchant(value) ?? '')
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -137,6 +147,15 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
     }
     setRateError(undefined)
 
+    const trimmedMerchant = merchant.trim()
+    const domain = trimmedMerchant && website.trim() ? normalizeDomain(website) : undefined
+    if (domain === null) {
+      setWebsiteError("That doesn't look like a website. Try something like starbucks.com.")
+      websiteRef.current?.focus()
+      return
+    }
+    setWebsiteError(undefined)
+
     const amountCents = isForeign ? usdCents : originalMinor
     if (!amountCents) {
       setAmountError("That's less than 1 cent in US dollars.")
@@ -153,7 +172,8 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
       ...conversion,
       categoryId,
       date,
-      merchant: merchant.trim() || undefined,
+      merchant: trimmedMerchant || undefined,
+      merchantDomain: domain,
       note: note.trim() || undefined,
     }
 
@@ -166,8 +186,6 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
           delete updated.originalCurrency
           delete updated.exchangeRate
         }
-        // A changed merchant makes the stored logo domain stale.
-        if (fields.merchant !== initial.merchant) delete updated.merchantDomain
         await updateTransaction(updated)
       } else {
         await createTransaction({ ...fields, source: 'manual' })
@@ -260,17 +278,31 @@ export function TransactionEditor({ categories, history, initial, defaultType = 
             />
           </div>
 
-          <Field
-            label={type === 'income' ? 'From' : 'Where'}
-            value={merchant}
-            onChange={(e) => changeMerchant(e.target.value)}
-            placeholder={type === 'income' ? 'Who paid you (optional)' : 'Shop or place (optional)'}
-            list={`${formId}-merchants`}
-            autoComplete="off"
-            autoCapitalize="words"
-            enterKeyHint="next"
-            maxLength={80}
-          />
+          <div className="flex flex-col gap-2.5">
+            <Field
+              label={type === 'income' ? 'From' : 'Where'}
+              value={merchant}
+              onChange={(e) => changeMerchant(e.target.value)}
+              placeholder={type === 'income' ? 'Who paid you (optional)' : 'Shop or place (optional)'}
+              list={`${formId}-merchants`}
+              autoComplete="off"
+              autoCapitalize="words"
+              enterKeyHint="next"
+              maxLength={80}
+            />
+            <MerchantWebsite
+              merchant={merchant}
+              tint={categories.find((c) => c.id === categoryId)?.color ?? 'neutral'}
+              value={website}
+              onChange={(value) => {
+                setWebsite(value)
+                setWebsiteTyped(true)
+                if (websiteError && normalizeDomain(value)) setWebsiteError(undefined)
+              }}
+              error={websiteError}
+              inputRef={websiteRef}
+            />
+          </div>
           <datalist id={`${formId}-merchants`}>
             {[...merchants.values()]
               .filter((m) => m.type === type)

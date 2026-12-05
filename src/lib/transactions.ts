@@ -32,6 +32,8 @@ export interface KnownMerchant {
   name: string
   categoryId: string
   type: Transaction['type']
+  /** Website saved with it last time, for the logo. */
+  domain?: string
 }
 
 /**
@@ -44,7 +46,7 @@ export function knownMerchants(newestFirst: Transaction[]): Map<string, KnownMer
     const name = tx.merchant?.trim()
     if (!name) continue
     const key = name.toLowerCase()
-    if (!known.has(key)) known.set(key, { name, categoryId: tx.categoryId, type: tx.type })
+    if (!known.has(key)) known.set(key, { name, categoryId: tx.categoryId, type: tx.type, domain: tx.merchantDomain })
   }
   return known
 }
