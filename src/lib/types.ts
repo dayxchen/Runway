@@ -66,13 +66,18 @@ export interface Category {
 /**
  * A monthly limit for one category. A budget repeats: it applies to its
  * month and every later month until a later budget for the same category
- * replaces it. limitCents 0 means "no budget from this month on".
+ * replaces it.
+ *
+ * The limit is either a fixed amount (limitCents) or a share of the month's
+ * income (percentOfIncome, a whole number from 1 to 100, with limitCents 0).
+ * Both empty means "no budget from this month on".
  */
 export interface Budget {
   id: string
   categoryId: string
   month: string // "YYYY-MM"
   limitCents: number
+  percentOfIncome?: number
 }
 
 export interface Recurring {

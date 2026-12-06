@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { budgetStatus, budgetSummary, effectiveBudgets, monthBudgets } from './budgets'
+import { budgetStatus, budgetSummary, effectiveBudgets, monthBudgets, monthIncome, percentOfIncome } from './budgets'
 
 describe('budgetStatus', () => {
   it('is ok under 80%', () => {
@@ -23,16 +23,17 @@ describe('effectiveBudgets', () => {
 
   it('repeats a budget into later months until changed', () => {
     const budgets = [b('food', '2026-10', 25000), b('food', '2026-12', 30000)]
+    const amount = (cents: number) => ({ kind: 'amount', cents })
     expect(effectiveBudgets(budgets, '2026-09').get('food')).toBeUndefined()
-    expect(effectiveBudgets(budgets, '2026-10').get('food')).toBe(25000)
-    expect(effectiveBudgets(budgets, '2026-11').get('food')).toBe(25000)
-    expect(effectiveBudgets(budgets, '2026-12').get('food')).toBe(30000)
-    expect(effectiveBudgets(budgets, '2027-03').get('food')).toBe(30000)
+    expect(effectiveBudgets(budgets, '2026-10').get('food')).toEqual(amount(25000))
+    expect(effectiveBudgets(budgets, '2026-11').get('food')).toEqual(amount(25000))
+    expect(effectiveBudgets(budgets, '2026-12').get('food')).toEqual(amount(30000))
+    expect(effectiveBudgets(budgets, '2027-03').get('food')).toEqual(amount(30000))
   })
 
   it('treats 0 as removed from that month on', () => {
     const budgets = [b('fun', '2026-10', 8000), b('fun', '2026-12', 0)]
-    expect(effectiveBudgets(budgets, '2026-11').get('fun')).toBe(8000)
+    expect(effectiveBudgets(budgets, '2026-11').get('fun')).toEqual({ kind: 'amount', cents: 8000 })
     expect(effectiveBudgets(budgets, '2026-12').has('fun')).toBe(false)
   })
 })
@@ -62,7 +63,7 @@ describe('monthBudgets', () => {
       tx('bills', '2026-12-01', 30000), // no budget
       tx('paycheck', '2026-12-01', 56000, 'income'), // income: ignored
     ]
-    const result = monthBudgets(budgets, categories, transactions, '2026-12')
+    const result = monthBudgets(budgets, categories, transactions, '2026-12', 0)
     expect(result.totalSpentCents).toBe(51600)
     expect(result.totalLimitCents).toBe(90000)
     expect(result.lines.map((l) => l.category.id)).toEqual(['food', 'groceries', 'transport', 'shopping', 'fun'])
@@ -82,5 +83,61 @@ describe('budgetSummary', () => {
     expect(budgetSummary('2026-11', '2026-12-04', 51600, 90000)).toBe('You used $516 of your $900 budget.')
     expect(budgetSummary('2026-11', '2026-12-04', 94000, 90000)).toBe('You went $40 over your $900 budget.')
     expect(budgetSummary('2027-01', '2026-12-04', 0, 90000)).toBe('Your budget for January is $900.')
+  })
+})
+
+describe('percentage budgets', () => {
+  const cat = (id: string) => ({ id, name: id, color: 'neutral' as const, icon: 'ellipsis' as const, type: 'expense' as const })
+  const income = (date: string, amountCents: number) => ({ id: date, type: 'income' as const, amountCents, categoryId: 'paycheck', date, source: 'manual' as const })
+  const paycheck = {
+    id: 'pay', type: 'income' as const, amountCents: 56000, categoryId: 'paycheck', frequency: 'biweekly' as const,
+    startDate: '2026-11-27', nextDate: '2026-12-11',
+  }
+
+  it('rounds down, never promising more than the income', () => {
+    expect(percentOfIncome(224000, 25)).toBe(56000)
+    expect(percentOfIncome(99999, 33)).toBe(32999) // 32999.67
+  })
+
+  it('bases income on what came in plus paychecks still due this month', () => {
+    // Paid Nov 27 (last month) and Dec 1 (one-off); paychecks still due Dec 11 and Dec 25.
+    const transactions = [income('2026-11-27', 56000), income('2026-12-01', 56000)]
+    expect(monthIncome(transactions, [paycheck], '2026-12')).toEqual({ recordedCents: 56000, expectedCents: 112000, totalCents: 168000 })
+    // A future month is all expected: Jan 8 and Jan 22.
+    expect(monthIncome([], [paycheck], '2027-01')).toEqual({ recordedCents: 0, expectedCents: 112000, totalCents: 112000 })
+    // A past month only counts what was recorded.
+    expect(monthIncome(transactions, [paycheck], '2026-11')).toEqual({ recordedCents: 56000, expectedCents: 0, totalCents: 56000 })
+  })
+
+  it('works out the limit from the month income and mixes with fixed budgets', () => {
+    const budgets = [
+      { id: '1', categoryId: 'food', month: '2026-12', limitCents: 0, percentOfIncome: 15 },
+      { id: '2', categoryId: 'fun', month: '2026-12', limitCents: 8000 },
+    ]
+    const result = monthBudgets(budgets, [cat('food'), cat('fun')], [], '2026-12', 224000)
+    expect(result.lines.map((l) => [l.category.id, l.limitCents])).toEqual([['food', 33600], ['fun', 8000]])
+    expect(result.totalLimitCents).toBe(41600)
+    expect(result.usesIncome).toBe(true)
+  })
+
+  it('leaves budgets waiting for income out of the total', () => {
+    const spend = { id: 's', type: 'expense' as const, amountCents: 5000, categoryId: 'food', date: '2026-12-03', source: 'manual' as const }
+    const budgets = [
+      { id: '1', categoryId: 'food', month: '2026-12', limitCents: 0, percentOfIncome: 15 },
+      { id: '2', categoryId: 'fun', month: '2026-12', limitCents: 8000 },
+    ]
+    const result = monthBudgets(budgets, [cat('food'), cat('fun')], [spend], '2026-12', 0)
+    expect(result.lines.find((l) => l.category.id === 'food')).toMatchObject({ limitCents: 0, spentCents: 5000 })
+    expect(result.totalLimitCents).toBe(8000)
+    expect(result.totalSpentCents).toBe(0)
+  })
+
+  it('a later fixed amount replaces an earlier percentage', () => {
+    const budgets = [
+      { id: '1', categoryId: 'food', month: '2026-11', limitCents: 0, percentOfIncome: 15 },
+      { id: '2', categoryId: 'food', month: '2027-01', limitCents: 30000 },
+    ]
+    expect(effectiveBudgets(budgets, '2026-12').get('food')).toEqual({ kind: 'percent', percent: 15 })
+    expect(effectiveBudgets(budgets, '2027-01').get('food')).toEqual({ kind: 'amount', cents: 30000 })
   })
 })

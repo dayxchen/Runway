@@ -12,16 +12,16 @@ import { Sheet } from '../components/ui/Sheet'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
 import { TextButton } from '../components/ui/TextButton'
 import { useLoad } from '../hooks/useLoad'
-import { budgetStatus, budgetSummary, monthBudgets } from '../lib/budgets'
+import { budgetStatus, budgetSummary, monthBudgets, monthIncome, type BudgetLine, type MonthIncome } from '../lib/budgets'
 import { cn } from '../lib/cn'
 import { monthName, todayISO } from '../lib/dates'
 import { formatMoney } from '../lib/money'
 import { syncRecurring } from '../lib/recurring'
-import { listBudgets, listCategories, listTransactions } from '../lib/storage'
+import { listBudgets, listCategories, listRecurring, listTransactions } from '../lib/storage'
 
 const loadBudgets = async () => {
   await syncRecurring()
-  return Promise.all([listBudgets(), listCategories(), listTransactions()])
+  return Promise.all([listBudgets(), listCategories(), listTransactions(), listRecurring()])
 }
 
 const isMonth = (value: string | null): value is string => value !== null && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
@@ -40,10 +40,11 @@ export default function Budgets() {
   // Cheap to work out, so no memo: a few loops over this month's data.
   let view = null
   if (data.status === 'ready') {
-    const [budgets, categories, transactions] = data.data
-    const result = monthBudgets(budgets, categories, transactions, month)
+    const [budgets, categories, transactions, recurring] = data.data
+    const income = monthIncome(transactions, recurring, month)
+    const result = monthBudgets(budgets, categories, transactions, month, income.totalCents)
     const budgeted = new Set(result.lines.map((l) => l.category.id))
-    view = { ...result, available: categories.filter((c) => c.type === 'expense' && !budgeted.has(c.id)) }
+    view = { ...result, income, available: categories.filter((c) => c.type === 'expense' && !budgeted.has(c.id)) }
   }
 
   const changeMonth = (next: string) => setParams(next === currentMonth ? {} : { month: next }, { replace: true })
@@ -69,8 +70,13 @@ export default function Budgets() {
       {view && view.lines.length > 0 && (
         <>
           <section aria-label="Total" className="flex flex-col gap-3 pt-2 pb-2">
-            <p className="text-lead text-ink">{budgetSummary(month, today, view.totalSpentCents, view.totalLimitCents)}</p>
-            <TotalBar spentCents={view.totalSpentCents} limitCents={view.totalLimitCents} />
+            <p className="text-lead text-ink">
+              {view.totalLimitCents === 0
+                ? `Your budgets are shares of your income. Add income for ${monthName(month)} to see how much they come to.`
+                : budgetSummary(month, today, view.totalSpentCents, view.totalLimitCents)}
+            </p>
+            {view.totalLimitCents > 0 && <TotalBar spentCents={view.totalSpentCents} limitCents={view.totalLimitCents} />}
+            {view.usesIncome && view.income.totalCents > 0 && <IncomeNote income={view.income} month={month} />}
           </section>
 
           <Sheet as="ul" divided>
@@ -80,7 +86,8 @@ export default function Budgets() {
                   name={line.category.name}
                   spentCents={line.spentCents}
                   limitCents={line.limitCents}
-                  onEdit={() => setDialog({ mode: 'edit', category: line.category, limitCents: line.limitCents })}
+                  {...percentProps(line)}
+                  onEdit={() => setDialog({ mode: 'edit', category: line.category, rule: line.rule })}
                 />
               </li>
             ))}
@@ -120,9 +127,34 @@ export default function Budgets() {
       )}
 
       {view && (
-        <BudgetDialog target={dialog} month={month} available={view.available} onClose={() => setDialog(null)} onSaved={data.refresh} />
+        <BudgetDialog
+          target={dialog}
+          month={month}
+          income={view.income}
+          available={view.available}
+          onClose={() => setDialog(null)}
+          onSaved={data.refresh}
+        />
       )}
     </Screen>
+  )
+}
+
+/** Extra BudgetRow props for a percentage budget: "25% of income", and a note while there's no income. */
+function percentProps(line: BudgetLine) {
+  if (line.rule.kind !== 'percent') return {}
+  return { basis: `${line.rule.percent}% of income`, waitingText: 'Waiting for income this month' }
+}
+
+/** Says which income the percentage budgets are worked out from. */
+function IncomeNote({ income, month }: { income: MonthIncome; month: string }) {
+  const total = formatMoney(income.totalCents, { whole: true })
+  const expected = income.expectedCents > 0 ? `, including ${formatMoney(income.expectedCents, { whole: true })} still to come` : ''
+  return (
+    <p className="text-caption text-muted">
+      Percentages are of your {total} income for {monthName(month)}
+      {expected}.
+    </p>
   )
 }
 

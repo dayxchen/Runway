@@ -8,6 +8,7 @@
 import { DEFAULT_CATEGORIES } from './categories'
 import { isISODate } from './dates'
 import { newId } from './id'
+import type { BudgetRule } from './budgets'
 import type { Budget, Category, Frequency, Recurring, Settings, ThemePreference, Transaction, TransactionType } from './types'
 
 const KEYS = {
@@ -204,20 +205,30 @@ export async function listBudgets(): Promise<Budget[]> {
 }
 
 /**
- * Sets a category's limit from `month` on (until a later entry changes it).
- * Pass 0 to remove the budget from that month on.
+ * Sets a category's limit from `month` on (until a later entry changes it):
+ * a fixed amount or a percentage of income. Pass null to remove the budget
+ * from that month on.
  */
-export async function setBudget(categoryId: string, month: string, limitCents: number): Promise<void> {
+export async function setBudget(categoryId: string, month: string, rule: BudgetRule | null): Promise<void> {
   if (!MONTH_PATTERN.test(month)) throw new StorageError("That month doesn't look right.")
-  if (!Number.isInteger(limitCents) || limitCents < 0) throw new StorageError('The budget must be $0 or more.')
+  if (rule?.kind === 'amount' && (!Number.isInteger(rule.cents) || rule.cents <= 0)) {
+    throw new StorageError('The budget must be more than $0.')
+  }
+  if (rule?.kind === 'percent' && (!Number.isInteger(rule.percent) || rule.percent < 1 || rule.percent > 100)) {
+    throw new StorageError('Use a whole percentage from 1 to 100.')
+  }
+
+  const fields: Pick<Budget, 'limitCents' | 'percentOfIncome'> =
+    rule?.kind === 'amount'
+      ? { limitCents: rule.cents }
+      : rule?.kind === 'percent'
+        ? { limitCents: 0, percentOfIncome: rule.percent }
+        : { limitCents: 0 }
   const all = readBudgets()
   const existing = all.find((b) => b.categoryId === categoryId && b.month === month)
-  write(
-    KEYS.budgets,
-    existing
-      ? all.map((b) => (b === existing ? { ...b, limitCents } : b))
-      : [...all, { id: newId(), categoryId, month, limitCents }],
-  )
+  // Built fresh (not spread over the old entry) so a switch from % to $ drops percentOfIncome.
+  const entry: Budget = { id: existing?.id ?? newId(), categoryId, month, ...fields }
+  write(KEYS.budgets, existing ? all.map((b) => (b === existing ? entry : b)) : [...all, entry])
 }
 
 // --- Recurring bills and income ---
