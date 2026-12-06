@@ -22,8 +22,8 @@ const MIN_LOGO_PX = 32
 const failedDomains = new Set<string>()
 
 const sizes = {
-  md: 'size-10 rounded-tile text-[17px]',
-  sm: 'size-6 rounded-md text-[12px]',
+  md: 'size-10 rounded-tile text-[1.0625rem]',
+  sm: 'size-6 rounded-md text-[0.75rem]',
 }
 
 /**
@@ -63,6 +63,8 @@ export function MerchantTile({ name, tint, domain, size = 'md', className }: Mer
           key={domain}
           src={logoUrl(domain)}
           alt=""
+          // Logos are made for white: keep the light palette in dark mode too.
+          data-theme="light"
           loading="lazy"
           decoding="async"
           // Don't tell the logo service which page of the app asked.

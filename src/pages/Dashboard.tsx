@@ -4,16 +4,17 @@ import { Link } from 'react-router'
 import { ComingUp } from '../components/dashboard/ComingUp'
 import { SafeToSpendDetails } from '../components/dashboard/SafeToSpendDetails'
 import { SafeToSpendHero } from '../components/dashboard/SafeToSpendHero'
+import { SampleDataNotice } from '../components/dashboard/SampleDataNotice'
 import { SpendingChart, type SpendingDatum } from '../components/dashboard/SpendingChart'
 import { TransactionRow } from '../components/TransactionRow'
-import { ButtonLink } from '../components/ui/Button'
+import { Button, ButtonLink } from '../components/ui/Button'
 import { Sheet } from '../components/ui/Sheet'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
 import { useLoad } from '../hooks/useLoad'
 import { todayISO } from '../lib/dates'
 import { syncRecurring } from '../lib/recurring'
 import { calculateSafeToSpend, spendingByCategory } from '../lib/safeToSpend'
-import { getSettings, listCategories, listRecurring, listTransactions } from '../lib/storage'
+import { canTrySampleData, getSettings, isSampleData, listCategories, listRecurring, listTransactions, loadSampleData } from '../lib/storage'
 import type { Category, Transaction } from '../lib/types'
 
 const RECENT_COUNT = 4
@@ -28,6 +29,9 @@ const loadDashboard = async () => {
 export default function Dashboard() {
   const data = useLoad(loadDashboard)
   const [explaining, setExplaining] = useState(false)
+  // Where focus goes after sample data is added or removed (the button pressed disappears).
+  const [focusAfter, setFocusAfter] = useState<'notice' | 'empty' | null>(null)
+  const [sampleError, setSampleError] = useState<string>()
 
   const view = useMemo(() => {
     if (data.status !== 'ready') return null
@@ -38,12 +42,25 @@ export default function Dashboard() {
       categoryById: new Map(categories.map((c) => [c.id, c])),
       summary: calculateSafeToSpend({ transactions, recurring, settings, today }),
       month: today.slice(0, 7),
+      // Read with the data, so both refresh together when sample data is added or removed.
+      sample: isSampleData(),
+      canTrySample: transactions.length === 0 && canTrySampleData(),
     }
   }, [data])
 
+  function trySampleData() {
+    try {
+      loadSampleData()
+      setSampleError(undefined)
+      setFocusAfter('notice')
+    } catch (error) {
+      setSampleError(error instanceof Error ? error.message : "Couldn't add the sample data. Please try again.")
+    }
+  }
+
   return (
     <>
-      <title>Safe to Spend</title>
+      <title>Runway</title>
       <SafeToSpendHero summary={view?.summary ?? null} onExplain={() => setExplaining(true)} />
 
       <div className="flex flex-1 flex-col gap-7 px-5 pt-6 pb-8">
@@ -55,16 +72,34 @@ export default function Dashboard() {
           <EmptyState
             icon={Wallet}
             title="Nothing here yet"
-            body="Add your first expense or paycheck. It only takes a few taps."
+            body={
+              view.canTrySample
+                ? 'Add your first expense or paycheck. Or look around with sample data first.'
+                : 'Add your first expense or paycheck. It only takes a few taps.'
+            }
+            autoFocus={focusAfter === 'empty'}
             action={
-              <ButtonLink to="/add" size="sm">
-                Add expense
-              </ButtonLink>
+              <>
+                <ButtonLink to="/add" size="sm">
+                  Add expense
+                </ButtonLink>
+                {view.canTrySample && (
+                  <Button variant="secondary" size="sm" onClick={trySampleData}>
+                    Try with sample data
+                  </Button>
+                )}
+              </>
             }
           />
         )}
+        {sampleError && (
+          <p role="alert" className="text-center text-caption font-medium text-over">
+            {sampleError}
+          </p>
+        )}
         {view && view.transactions.length > 0 && (
           <>
+            {view.sample && <SampleDataNotice autoFocus={focusAfter === 'notice'} onCleared={() => setFocusAfter('empty')} />}
             <ComingUp bills={view.summary.bills} categoryById={view.categoryById} />
             <Recent transactions={view.transactions} categoryById={view.categoryById} />
             <SpendingThisMonth transactions={view.transactions} categoryById={view.categoryById} month={view.month} />

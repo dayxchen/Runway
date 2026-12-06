@@ -115,7 +115,7 @@ export default function ConnectBank() {
       </Intro>
       <ul className="flex flex-col gap-4 px-6 pt-7 pb-6">
         {POINTS.map((point) => (
-          <li key={point} className="flex items-start gap-3 text-body leading-[22px] text-ink">
+          <li key={point} className="flex items-start gap-3 text-body leading-[1.375rem] text-ink">
             <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-marigold-soft text-ink">
               <Check className="size-4" strokeWidth={2.5} />
             </span>
@@ -140,7 +140,7 @@ function Intro({ icon: Icon, title, children }: { icon: LucideIcon; title: strin
         <Icon className="size-9" strokeWidth={1.75} />
       </span>
       <h1 className="font-display text-title font-bold text-ink">{title}</h1>
-      <p className="text-lead leading-[25px] text-muted">{children}</p>
+      <p className="text-lead leading-[1.5625rem] text-muted">{children}</p>
     </div>
   )
 }

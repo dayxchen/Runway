@@ -35,7 +35,7 @@ export function MonthSplit({ spentCents, billsCents, leftCents }: MonthSplitProp
       <ul className="flex justify-between text-micro font-medium text-ink">
         {segments.map((s) => (
           <li key={s.key} className="flex items-center gap-1.5">
-            <span aria-hidden className={cn('size-2 rounded-full', s.color)} />
+            <span aria-hidden className={cn('size-2 shrink-0 rounded-full', s.color)} />
             {s.label} {s.value}
           </li>
         ))}

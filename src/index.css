@@ -25,6 +25,8 @@
   --income: #2e7d5b;
   --over: #c8423a;
   --over-soft: #fbe3e1;
+  /* Hover on red buttons: toward ink, so its text gets more contrast, not less. */
+  --over-strong: color-mix(in oklab, var(--over) 85%, var(--ink));
 
   /*
    * Category tints: the soft square behind a merchant's initial.
@@ -64,6 +66,7 @@
   --income: #5cc99a;
   --over: #ff7d72;
   --over-soft: #40201f;
+  --over-strong: color-mix(in oklab, var(--over) 85%, var(--ink));
 
   --tint-marigold: var(--marigold-soft);
   --tint-green: #1a3a2d;
@@ -94,6 +97,7 @@
   --color-income: var(--income);
   --color-over: var(--over);
   --color-over-soft: var(--over-soft);
+  --color-over-strong: var(--over-strong);
 
   --color-tint-marigold: var(--tint-marigold);
   --color-tint-green: var(--tint-green);
@@ -121,35 +125,39 @@
   --radius-hero: 32px; /* bottom corners of the Dashboard hero */
 
   /* Type scale from Figma. Size / line height / tracking. */
-  --text-hero: 96px;
-  --text-hero--line-height: 96px;
+  /* In rem, so text follows the reader's browser font size. 1rem = 16px by default. */
+  --text-hero: min(6rem, 24.6vw);
+  --text-hero--line-height: 1;
   --text-hero--letter-spacing: -0.04em;
-  --text-display: 72px;
-  --text-display--line-height: 76px;
+  --text-display: min(4.5rem, 18.46vw);
+  --text-display--line-height: 1.056;
   --text-display--letter-spacing: -0.03em;
-  --text-title: 34px;
-  --text-title--line-height: 40px;
+  --text-title: 2.125rem;
+  --text-title--line-height: 2.5rem;
   --text-title--letter-spacing: -0.02em;
-  --text-heading: 20px;
-  --text-heading--line-height: 26px;
-  --text-lead: 17px;
-  --text-lead--line-height: 24px;
-  --text-button: 16px;
-  --text-button--line-height: 22px;
-  --text-body: 15px;
-  --text-body--line-height: 20px;
-  --text-label: 14px;
-  --text-label--line-height: 18px;
-  --text-caption: 13px;
-  --text-caption--line-height: 18px;
-  --text-micro: 12px;
-  --text-micro--line-height: 16px;
-  --text-tab: 11px;
-  --text-tab--line-height: 14px;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.625rem;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.5rem;
+  --text-button: 1rem;
+  --text-button--line-height: 1.375rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.25rem;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.125rem;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.125rem;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
+  --text-tab: 0.6875rem;
+  --text-tab--line-height: 0.875rem;
 }
 
 @layer base {
   html {
+    /* Keep a focused or scrolled-to item clear of the sticky tab bar or footer (WCAG 2.4.11). */
+    scroll-padding-top: calc(env(safe-area-inset-top) + 1rem);
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 7rem);
     background-color: var(--paper);
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
@@ -187,5 +195,11 @@
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
+  }
+
+  /* Chrome draws a black ▼ on inputs with suggestions (datalist). Not in the
+     design, and the suggestions still appear as you type. */
+  input[list]::-webkit-calendar-picker-indicator {
+    display: none !important;
   }
 }

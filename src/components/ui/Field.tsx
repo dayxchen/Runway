@@ -43,15 +43,15 @@ export function Field({ label, hideLabel = false, icon: Icon, leadingText, trail
         )}
       >
         {Icon && <Icon aria-hidden className="size-5 shrink-0 text-muted" />}
-        {leadingText && <span className="shrink-0 text-[16px] leading-5 text-muted">{leadingText}</span>}
+        {leadingText && <span className="shrink-0 text-[1rem] leading-5 text-muted">{leadingText}</span>}
         <input
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className="min-w-0 flex-1 bg-transparent py-3.25 text-[16px] leading-5 text-ink outline-none placeholder:text-muted"
+          className="min-w-0 flex-1 bg-transparent py-3.25 text-[1rem] leading-5 text-ink outline-none placeholder:text-muted"
           {...rest}
         />
-        {trailingText && <span className="shrink-0 text-[16px] leading-5 text-muted">{trailingText}</span>}
+        {trailingText && <span className="shrink-0 text-[1rem] leading-5 text-muted">{trailingText}</span>}
       </div>
       {hint && !error && (
         <p id={hintId} className="text-caption text-muted">

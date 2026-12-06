@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 /**
  * Settings the /api functions read. The secrets have no VITE_ prefix, so
@@ -54,6 +55,60 @@ function devApi(): Plugin {
   }
 }
 
+/*
+ * Installable app (vite-plugin-pwa): the web app manifest, icons, and a
+ * service worker that keeps the app shell so it opens offline. Data on this
+ * device works offline too; accounts and banks need a connection.
+ */
+const pwa = VitePWA({
+  // Ask before switching to a new version (UpdatePrompt.tsx), so nobody loses a half-typed entry.
+  registerType: 'prompt',
+  includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+  manifest: {
+    name: 'Runway',
+    short_name: 'Runway',
+    description: "Know what's safe to spend until payday.",
+    theme_color: '#F2B632',
+    background_color: '#EEF1F5',
+    display: 'standalone',
+    start_url: '/',
+    scope: '/',
+    lang: 'en',
+    categories: ['finance'],
+    icons: [
+      { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  },
+  workbox: {
+    // Code and styles. The icons and includeAssets above are added by the plugin.
+    globPatterns: ['**/*.{js,css,html}'],
+    // Every page is the app (index.html), but /api/* must always reach the server.
+    navigateFallback: 'index.html',
+    navigateFallbackDenylist: [/^\/api\//],
+    cleanupOutdatedCaches: true,
+    runtimeCaching: [
+      {
+        // The fonts' stylesheet: use the saved copy, refresh it in the background.
+        urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+        handler: 'StaleWhileRevalidate',
+        options: { cacheName: 'google-fonts-stylesheets' },
+      },
+      {
+        // The font files never change at a given address.
+        urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+        handler: 'CacheFirst',
+        options: {
+          cacheName: 'google-fonts-webfonts',
+          expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+    ],
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // Give the dev API the server-only values from .env.local (Vite itself only exposes VITE_ ones).
@@ -61,6 +116,6 @@ export default defineConfig(({ mode }) => {
   for (const key of SERVER_ENV) if (env[key] !== undefined) process.env[key] ??= env[key]
 
   return {
-    plugins: [react(), tailwindcss(), devApi()],
+    plugins: [react(), tailwindcss(), devApi(), pwa],
   }
 })

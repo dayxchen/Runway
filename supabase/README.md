@@ -1,6 +1,6 @@
 # Setting up Supabase for sign-in and sync
 
-Safe to Spend works without an account: data stays on the device. Connecting
+Runway works without an account: data stays on the device. Connecting
 a Supabase project adds email sign-in, and keeps each person's data in their
 account so it's the same on every device.
 
@@ -11,7 +11,7 @@ screen (links open in Safari, which keeps separate storage).
 ## 1. Create a project
 
 1. Go to [supabase.com/dashboard](https://supabase.com/dashboard) and sign up (free).
-2. **New project**. Pick a name (e.g. `safe-to-spend`), set a database
+2. **New project**. Pick a name (e.g. `runway`), set a database
    password (save it in your password manager) and pick the region closest to you.
 3. Wait a minute or two while it starts.
 
@@ -20,8 +20,9 @@ screen (links open in Safari, which keeps separate storage).
 1. In the left sidebar open **SQL Editor** → **New query**.
 2. Paste the whole of [`schema.sql`](schema.sql) and click **Run**. You should see "Success. No rows returned".
 3. Open **Table Editor**: you should see `categories`, `transactions`,
-   `budgets`, `recurring` and `user_settings`. None of them should carry a
-   red "RLS disabled" or "Unrestricted" label.
+   `budgets`, `recurring`, `user_settings` and `plaid_items` (bank connections,
+   readable only by the server). None of them should carry a red
+   "RLS disabled" or "Unrestricted" label.
 
 The file is safe to run again later (for example after an update).
 
@@ -31,11 +32,11 @@ By default Supabase emails a magic link. Change the two email templates so they 
 
 1. Go to **Authentication** → **Emails** → **Templates**.
 2. Open **Magic link or OTP** (sometimes just "Magic Link"). Set:
-   - Subject: `Your Safe to Spend code`
+   - Subject: `Your Runway code`
    - Body:
      ```html
      <h2>Your sign-in code</h2>
-     <p>Enter this code in Safe to Spend:</p>
+     <p>Enter this code in Runway:</p>
      <p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
      <p>It works for one hour. If you didn't ask for it, you can ignore this email.</p>
      ```

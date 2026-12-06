@@ -13,11 +13,11 @@ interface SafeToSpendHeroProps {
   onExplain: () => void
 }
 
-/** Scale the 96px Figma number down for long amounts so it stays on one line. */
+/** Scale the 96px (6rem) Figma number down for long amounts so it stays on one line. */
 function numberSize(text: string): string {
   if (text.length <= 5) return 'text-hero'
-  if (text.length <= 7) return 'text-[72px] leading-[76px]'
-  return 'text-[56px] leading-[60px]'
+  if (text.length <= 7) return 'text-[min(4.5rem,18.46vw)] leading-[1.056]'
+  return 'text-[min(3.5rem,14.36vw)] leading-[1.071]'
 }
 
 /**
@@ -73,7 +73,7 @@ export function SafeToSpendHero({ summary, onExplain }: SafeToSpendHeroProps) {
         {summary && hasIncome && (
           <>
             <p className={cn('font-display font-bold tracking-[-0.04em]', numberSize(amount))}>{amount}</p>
-            <p className="text-body leading-[21px]">
+            <p className="text-body leading-[1.3125rem]">
               {untilLine(summary)}
               {!summary.paydaySet && (
                 <>
@@ -89,7 +89,7 @@ export function SafeToSpendHero({ summary, onExplain }: SafeToSpendHeroProps) {
 
         {summary && !hasIncome && (
           <div className="flex flex-col items-start gap-4 pt-1">
-            <p className="text-body leading-[21px]">
+            <p className="text-body leading-[1.3125rem]">
               Add the money you've received this month, and we'll work out what's safe to spend until payday.
             </p>
             <ButtonLink to="/add?type=income" size="sm">

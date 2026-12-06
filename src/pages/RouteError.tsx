@@ -16,7 +16,7 @@ export default function RouteError() {
 
   return (
     <PhoneColumn>
-      <title>Something went wrong · Safe to Spend</title>
+      <title>Something went wrong · Runway</title>
       <main className="my-auto px-5">
         <ErrorState title="Something went wrong" body={body} onRetry={() => window.location.reload()} />
         <div className="flex justify-center">

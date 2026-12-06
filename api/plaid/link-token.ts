@@ -8,7 +8,7 @@ export default endpoint('POST', async (request) => {
   try {
     const response = await plaid().link.createToken({
       user: { client_user_id: userId }, // an opaque id, no personal details
-      client_name: 'Safe to Spend',
+      client_name: 'Runway',
       products: ['transactions'],
       country_codes: ['US'],
       language: 'en',

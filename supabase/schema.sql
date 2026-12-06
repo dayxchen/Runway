@@ -1,4 +1,4 @@
--- Safe to Spend: database schema
+-- Runway: database schema
 --
 -- Run this once in your Supabase project: Dashboard → SQL Editor → New query,
 -- paste the whole file, then Run. Running it again is safe: it only adds what's

@@ -6,13 +6,15 @@
  * in the person's Supabase account (remoteBackend). The rules below are
  * checked here, the same way for both.
  */
-import { currentAccount } from './auth'
+import { currentAccount, reloadAllData } from './auth'
 import type { Backend } from './backend'
 import type { BudgetRule } from './budgets'
 import { FALLBACK_CATEGORY } from './categories'
-import { isISODate } from './dates'
+import { isISODate, todayISO } from './dates'
+import { endDemo, isDemoActive, startDemo } from './demo'
 import { newId } from './id'
 import { LOCAL_KEYS, localBackend, readKey, writeKey } from './localBackend'
+import { hasData, localDataSummary } from './moveData'
 import { remoteBackend } from './remoteBackend'
 import { StorageError } from './storageError'
 import type { Category, Frequency, Recurring, Settings, ThemePreference, Transaction } from './types'
@@ -218,6 +220,33 @@ export async function saveSettings(settings: Settings): Promise<Settings> {
   if (!isISODate(settings.nextPayday)) throw new StorageError("That payday date doesn't look right.")
   await backend().saveSettings(settings)
   return settings
+}
+
+// --- Sample data (this device only) ---
+// Never written to an account: it's only offered while signed out.
+
+/** True while signed out and this device is showing sample data. */
+export function isSampleData(): boolean {
+  return !currentAccount() && isDemoActive()
+}
+
+/** Sample data is offered only while signed out with nothing saved, so it can't replace anyone's money. */
+export function canTrySampleData(): boolean {
+  return !currentAccount() && !isDemoActive() && !hasData(localDataSummary())
+}
+
+/** Fills this device with about three months of sample data, then refreshes every screen. */
+export function loadSampleData(): void {
+  if (!canTrySampleData()) throw new StorageError('Sample data can only be added before you add anything yourself.')
+  startDemo(todayISO())
+  reloadAllData()
+}
+
+/** Removes the sample data (and anything added while trying it), then refreshes every screen. */
+export function clearSampleData(): void {
+  if (currentAccount()) return // the sample data is on this device, not in the account
+  endDemo()
+  reloadAllData()
 }
 
 // --- Appearance (this device only) ---

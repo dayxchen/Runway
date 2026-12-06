@@ -17,7 +17,7 @@ const variants: Record<Variant, string> = {
   primary: 'bg-ink text-surface hover:bg-ink/90',
   secondary: 'bg-paper text-ink hover:bg-line',
   ghost: 'bg-transparent text-ink hover:bg-paper',
-  danger: 'bg-over text-surface hover:bg-over/90', // confirming a destructive action
+  danger: 'bg-over text-surface hover:bg-over-strong', // confirming a destructive action
   'danger-ghost': 'bg-transparent text-over hover:bg-over-soft', // offering one
 }
 

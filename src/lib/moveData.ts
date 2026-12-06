@@ -4,6 +4,7 @@
  */
 import { reloadAllData } from './auth'
 import { FALLBACK_CATEGORY, isUnchangedDefault } from './categories'
+import { isDemoActive } from './demo'
 import { clearLocalData, LOCAL_KEYS, readKey, readLocalSnapshot, writeKey, type LocalSnapshot } from './localBackend'
 import { importIntoAccount, remoteBackend } from './remoteBackend'
 import type { Budget, Category, Recurring, Settings, Transaction } from './types'
@@ -122,12 +123,15 @@ export function planMove(local: LocalSnapshot, accountCategories: Category[]): M
   }
 }
 
-/** What's on this device, or an empty summary if it can't be read. */
+const NOTHING: LocalSummary = { transactions: 0, recurring: 0, budgets: 0, categories: 0, payday: false }
+
+/** What's on this device, or an empty summary if it can't be read. Sample data counts as nothing: it's never moved. */
 export function localDataSummary(): LocalSummary {
+  if (isDemoActive()) return NOTHING
   try {
     return summarize(readLocalSnapshot())
   } catch {
-    return { transactions: 0, recurring: 0, budgets: 0, categories: 0, payday: false }
+    return NOTHING
   }
 }
 

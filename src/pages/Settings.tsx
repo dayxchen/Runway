@@ -1,21 +1,33 @@
-import { CalendarDays, ChevronRight, Download, Palette, Repeat, Shapes } from 'lucide-react'
+import { CalendarDays, ChevronRight, Download, Palette, Repeat, Shapes, Sparkles, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { AccountSetting } from '../components/account/AccountSetting'
 import { BankSetting } from '../components/account/BankSetting'
 import { Screen } from '../components/layout/Screen'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { IconTile } from '../components/ui/IconTile'
 import { LinkRow } from '../components/ui/LinkRow'
 import { SectionLabel } from '../components/ui/SectionLabel'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { Sheet } from '../components/ui/Sheet'
 import { ErrorState, LoadingState } from '../components/ui/States'
+import { useAuth } from '../hooks/useAccount'
 import { useLoad } from '../hooks/useLoad'
 import { cn } from '../lib/cn'
 import { downloadCsv, transactionsToCsv } from '../lib/csv'
 import { formatShortDate, todayISO } from '../lib/dates'
 import { nextPayday } from '../lib/safeToSpend'
 import { FREQUENCY_LABELS } from '../lib/schedule'
-import { getSettings, getThemePreference, listCategories, listRecurring, listTransactions } from '../lib/storage'
+import {
+  canTrySampleData,
+  clearSampleData,
+  getSettings,
+  getThemePreference,
+  isSampleData,
+  listCategories,
+  listRecurring,
+  listTransactions,
+  loadSampleData,
+} from '../lib/storage'
 import { setTheme } from '../lib/theme'
 import type { Category, Recurring, Settings as PaydaySettings, ThemePreference } from '../lib/types'
 
@@ -96,8 +108,9 @@ export default function Settings() {
       </Section>
 
       <Section id="settings-data" title="Your data">
-        <Sheet>
+        <Sheet divided>
           <ExportRow />
+          <SampleDataRow />
         </Sheet>
       </Section>
 
@@ -161,7 +174,7 @@ function ExportRow() {
         setStatus({ kind: 'done', message: 'Nothing to export yet. Add a transaction first.' })
         return
       }
-      downloadCsv(`safe-to-spend-transactions-${todayISO()}.csv`, transactionsToCsv(transactions, categories))
+      downloadCsv(`runway-transactions-${todayISO()}.csv`, transactionsToCsv(transactions, categories))
       const n = transactions.length
       setStatus({ kind: 'done', message: `Downloaded ${n} ${n === 1 ? 'transaction' : 'transactions'}.` })
     } catch (error) {
@@ -171,23 +184,101 @@ function ExportRow() {
 
   return (
     <div className="flex flex-col">
-      <button
-        type="button"
+      <ActionRow
+        icon={Download}
+        title="Export transactions"
+        description="A CSV file for Excel, Numbers or Google Sheets"
         onClick={handleExport}
         disabled={status.kind === 'busy'}
-        className="-mx-2 flex items-center gap-3 rounded-tile px-2 py-2.5 text-left transition-colors hover:bg-paper/70 active:bg-paper disabled:opacity-60"
-      >
-        <IconTile icon={Download} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-body font-semibold text-ink">Export transactions</span>
-          <span className="truncate text-caption text-muted">A CSV file for Excel, Numbers or Google Sheets</span>
-        </span>
-        <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
-      </button>
+      />
       {/* Announced to screen readers, since a download gives no other feedback. */}
       <p role="status" className={cn(status.message ? 'pb-2.5 text-caption' : 'sr-only', status.kind === 'error' ? 'text-over' : 'text-muted')}>
         {status.message}
       </p>
+    </div>
+  )
+}
+
+interface ActionRowProps {
+  icon: LucideIcon
+  title: string
+  description: string
+  onClick: () => void
+  disabled?: boolean
+  opensDialog?: boolean
+}
+
+/** A settings row that does something (rather than going somewhere): styled like LinkRow. */
+function ActionRow({ icon, title, description, onClick, disabled, opensDialog }: ActionRowProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-haspopup={opensDialog ? 'dialog' : undefined}
+      className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-tile px-2 py-2.5 text-left transition-colors hover:bg-paper/70 active:bg-paper disabled:opacity-60"
+    >
+      <IconTile icon={icon} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-body font-semibold text-ink">{title}</span>
+        <span className="text-caption text-muted">{description}</span>
+      </span>
+      {!opensDialog && <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />}
+    </button>
+  )
+}
+
+/**
+ * Try the app with sample data (only offered signed out, before anything is
+ * saved), or remove it again. Hidden otherwise.
+ */
+function SampleDataRow() {
+  const { account, dataVersion } = useAuth()
+  const [confirming, setConfirming] = useState(false)
+  const [message, setMessage] = useState('')
+
+  // Re-checked whenever sign-in or the data changes.
+  const [state, setState] = useState({ key: '', active: false, canTry: false })
+  const key = `${account?.id ?? ''}:${dataVersion}`
+  if (state.key !== key) setState({ key, active: isSampleData(), canTry: canTrySampleData() })
+
+  function run(action: () => void, done: string) {
+    try {
+      action()
+      setMessage(done)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Something went wrong. Please try again.')
+    }
+  }
+
+  if (!state.active && !state.canTry) return null
+  return (
+    <div className="flex flex-col">
+      {/* One row that changes, so focus stays on it when it switches. */}
+      <ActionRow
+        icon={Sparkles}
+        {...(state.active
+          ? { title: 'Remove sample data', description: 'Clear the examples and start with your own', onClick: () => setConfirming(true), opensDialog: true }
+          : {
+              title: 'Try with sample data',
+              description: 'Three months of examples to look around with',
+              onClick: () => run(loadSampleData, 'Sample data added. Have a look around.'),
+            })}
+      />
+      <p role="status" className={message ? 'pb-2.5 text-caption text-muted' : 'sr-only'}>
+        {message}
+      </p>
+      <ConfirmDialog
+        open={confirming}
+        title="Remove the sample data?"
+        body="This clears the sample data and anything you've added while trying it, from this device."
+        confirmLabel="Remove sample data"
+        onConfirm={() => {
+          setConfirming(false)
+          run(clearSampleData, 'Sample data removed.')
+        }}
+        onCancel={() => setConfirming(false)}
+      />
     </div>
   )
 }

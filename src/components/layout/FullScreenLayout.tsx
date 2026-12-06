@@ -21,10 +21,10 @@ export function FullScreenLayout({ title, documentTitle, nav = 'close', footer, 
 
   return (
     <div className="flex min-h-dvh flex-1 flex-col bg-surface pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-      <title>{`${title ?? documentTitle ?? 'Safe to Spend'} · Safe to Spend`}</title>
+      <title>{`${title ?? documentTitle ?? 'Runway'} · Runway`}</title>
       <header className="flex items-center px-5">
         <IconButton icon={nav === 'close' ? X : ChevronLeft} label={nav === 'close' ? 'Close' : 'Back'} onClick={goBack} />
-        {title && <h1 className="min-w-0 flex-1 text-center text-lead leading-[22px] font-semibold text-ink">{title}</h1>}
+        {title && <h1 className="min-w-0 flex-1 text-center text-lead leading-[1.375rem] font-semibold text-ink">{title}</h1>}
         {/* Mirrors the button so the title stays centered. */}
         {title && <span aria-hidden className="size-10 shrink-0" />}
       </header>

@@ -18,11 +18,11 @@ interface AmountInputProps {
   children?: ReactNode
 }
 
-/** Shrink the 72px Figma size for long amounts so they always fit on one line. */
+/** Shrink the 72px (4.5rem) Figma size for long amounts so they always fit on one line. */
 function sizeFor(text: string): string {
   if (text.length <= 7) return 'text-display'
-  if (text.length <= 9) return 'text-[56px] leading-[60px]'
-  return 'text-[44px] leading-[48px]'
+  if (text.length <= 9) return 'text-[min(3.5rem,14.36vw)] leading-[1.071]'
+  return 'text-[min(2.75rem,11.28vw)] leading-[1.091]'
 }
 
 /**
@@ -84,15 +84,15 @@ export function AmountInput({ value, onChange, currency, onCurrencyClick, error,
       </div>
 
       {!onCurrencyClick ? (
-        <span className="rounded-full bg-paper px-3 py-1.5 text-[13px] leading-4 font-semibold text-ink">{currency}</span>
+        <span className="rounded-full bg-paper px-3 py-1.5 text-[0.8125rem] leading-4 font-semibold text-ink">{currency}</span>
       ) : (
         <button
           type="button"
           onClick={onCurrencyClick}
           aria-haspopup="dialog"
-          aria-label={`Currency: ${currencyName(currency)}. Change currency`}
+          aria-label={`${currency}, ${currencyName(currency)}. Change currency`}
           className={cn(
-            'relative inline-flex items-center gap-1 rounded-full bg-paper py-1.5 pr-2 pl-3 text-[13px] leading-4 font-semibold text-ink',
+            'relative inline-flex items-center gap-1 rounded-full bg-paper py-1.5 pr-2 pl-3 text-[0.8125rem] leading-4 font-semibold text-ink',
             'transition-colors duration-150 hover:bg-line',
             // 28px pill, 44px tap area.
             'after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[""]',

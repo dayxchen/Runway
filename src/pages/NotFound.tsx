@@ -9,6 +9,7 @@ export default function NotFound() {
       <EmptyState
         icon={MapPinOff}
         title="We couldn't find that page"
+        level={1}
         body="The link may be old or mistyped."
         className="my-auto"
         action={

@@ -60,7 +60,7 @@ export function DateField({ label, value, onChange, min, hint, className }: Date
         className="flex items-center gap-2.5 rounded-field bg-paper px-3.5 py-3.25 text-left transition-colors duration-150 hover:bg-line"
       >
         <CalendarIcon aria-hidden className="size-5 shrink-0 text-muted" />
-        <span id={valueId} className="flex-1 text-[16px] leading-5 text-ink">
+        <span id={valueId} className="flex-1 text-[1rem] leading-5 text-ink">
           {friendlyDate(value)}
         </span>
       </button>

@@ -114,7 +114,7 @@ export default function Budgets() {
                   <span className="text-caption text-muted">{formatMoney(spentCents, { whole: true })} spent</span>
                 </span>
                 <TextButton
-                  label={`Set a budget for ${category.name}`}
+                  label={`Set budget for ${category.name}`}
                   className="text-label"
                   onClick={() => setDialog({ mode: 'add', categoryId: category.id })}
                 >

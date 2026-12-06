@@ -61,25 +61,28 @@ export function SpendingChart({ data }: { data: SpendingDatum[] }) {
         </BarChart>
       </div>
 
-      <table className="sr-only">
-        <caption>Spending by category this month</caption>
-        <thead>
-          <tr>
-            <th scope="col">Category</th>
-            <th scope="col">Spent</th>
-            <th scope="col">Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((d) => (
-            <tr key={d.name}>
-              <th scope="row">{d.name}</th>
-              <td>{formatMoney(d.cents)}</td>
-              <td>{d.percent}%</td>
+      {/* Hidden on a div: tables ignore overflow, so an sr-only table can stick out of the page with large text. */}
+      <div className="sr-only">
+        <table>
+          <caption>Spending by category this month</caption>
+          <thead>
+            <tr>
+              <th scope="col">Category</th>
+              <th scope="col">Spent</th>
+              <th scope="col">Share</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.name}>
+                <th scope="row">{d.name}</th>
+                <td>{formatMoney(d.cents)}</td>
+                <td>{d.percent}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   )
 }

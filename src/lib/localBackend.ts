@@ -15,6 +15,8 @@ export const LOCAL_KEYS = {
   budgets: 'sts:budgets:v1',
   theme: 'sts:theme:v1',
   moveOffers: 'sts:move-offers:v1',
+  /** Set while this device holds sample data (lib/demo.ts). */
+  demo: 'sts:demo:v1',
 } as const
 
 export function readKey<T>(key: string): T | null {
@@ -158,9 +160,9 @@ export function readLocalSnapshot(): LocalSnapshot {
   }
 }
 
-/** Removes this device's money data (after it's been moved). Appearance is kept. */
+/** Removes this device's money data (after it's been moved, or sample data). Appearance is kept. */
 export function clearLocalData(): void {
-  for (const key of [LOCAL_KEYS.categories, LOCAL_KEYS.transactions, LOCAL_KEYS.budgets, LOCAL_KEYS.recurring, LOCAL_KEYS.settings]) {
+  for (const key of [LOCAL_KEYS.categories, LOCAL_KEYS.transactions, LOCAL_KEYS.budgets, LOCAL_KEYS.recurring, LOCAL_KEYS.settings, LOCAL_KEYS.demo]) {
     try {
       localStorage.removeItem(key)
     } catch {

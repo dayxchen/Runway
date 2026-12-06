@@ -17,7 +17,7 @@ export function Screen({ title, hideTitle = false, action, children, className }
   return (
     <div className={cn('flex flex-1 flex-col gap-4 px-5 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-8', className)}>
       {/* React 19 hoists <title> into <head>. */}
-      <title>{`${title} · Safe to Spend`}</title>
+      <title>{`${title} · Runway`}</title>
       {!hideTitle && (
         <header className="flex items-center gap-3">
           <h1 className="min-w-0 flex-1 font-display text-title font-bold text-ink">{title}</h1>

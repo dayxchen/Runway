@@ -50,6 +50,7 @@ export default function SignIn() {
         <EmptyState
           icon={UserRound}
           title="Accounts aren't set up yet"
+          level={1}
           body="This copy of the app saves everything on this device. To turn on sign-in, add a Supabase project's URL and publishable key to .env.local, then restart the app. The README explains how."
           className="my-auto"
         />
