@@ -1,6 +1,8 @@
-import { CalendarDays, ChevronRight, Download, Landmark, Palette, Repeat, Shapes, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ChevronRight, Download, Landmark, Palette, Repeat, Shapes } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { AccountSetting } from '../components/account/AccountSetting'
 import { Screen } from '../components/layout/Screen'
+import { IconTile } from '../components/ui/IconTile'
 import { LinkRow } from '../components/ui/LinkRow'
 import { SectionLabel } from '../components/ui/SectionLabel'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -25,15 +27,6 @@ const THEME_OPTIONS = [
 ] as const
 
 const linkClass = 'font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink'
-
-/** Leading tile for settings rows that aren't categories. */
-function IconTile({ icon: Icon }: { icon: LucideIcon }) {
-  return (
-    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-tile bg-marigold-soft text-ink">
-      <Icon className="size-5" />
-    </span>
-  )
-}
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -68,6 +61,10 @@ export default function Settings() {
 
   return (
     <Screen title="Settings" className="gap-6">
+      <Section id="settings-account" title="Account">
+        <AccountSetting />
+      </Section>
+
       {data.status === 'loading' && <LoadingState label="Getting your settings…" />}
       {data.status === 'error' && <ErrorState title="Couldn't load your settings" body={data.error.message} onRetry={data.reload} />}
 

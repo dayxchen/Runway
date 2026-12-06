@@ -15,6 +15,7 @@ import RecurringEditor from './pages/RecurringEditor'
 import RecurringList from './pages/RecurringList'
 import RouteError from './pages/RouteError'
 import Settings from './pages/Settings'
+import SignIn from './pages/SignIn'
 
 // Created once, outside React, as the React Router docs require.
 export const router = createBrowserRouter([
@@ -38,6 +39,7 @@ export const router = createBrowserRouter([
       { path: 'add', Component: AddTransaction },
       { path: 'transactions/:id', Component: EditTransaction },
       { path: 'connect-bank', Component: ConnectBank },
+      { path: 'sign-in', Component: SignIn },
       { path: 'settings/payday', Component: PaydaySettings },
       { path: 'settings/recurring', Component: RecurringList },
       { path: 'settings/recurring/new', Component: RecurringEditor },

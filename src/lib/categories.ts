@@ -1,4 +1,4 @@
-import type { Category } from './types'
+import type { Category, TransactionType } from './types'
 
 /**
  * Categories every new account starts with. Ids are stable slugs so seeded
@@ -16,3 +16,15 @@ export const DEFAULT_CATEGORIES: Category[] = [
   { id: 'paycheck', name: 'Paycheck', color: 'green', icon: 'banknote', type: 'income' },
   { id: 'other-income', name: 'Other income', color: 'green', icon: 'hand-coins', type: 'income' },
 ]
+
+/**
+ * Where things go when their category is deleted. These two can't be
+ * deleted themselves, so every transaction always has a home.
+ */
+export const FALLBACK_CATEGORY: Record<TransactionType, string> = { expense: 'other', income: 'other-income' }
+
+/** True for a starter category nobody has changed. */
+export function isUnchangedDefault(category: Category): boolean {
+  const d = DEFAULT_CATEGORIES.find((c) => c.id === category.id)
+  return d !== undefined && d.name === category.name && d.color === category.color && d.icon === category.icon && d.type === category.type
+}

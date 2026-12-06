@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from './useAccount'
 
 export type LoadState<T> =
   | { status: 'loading' }
@@ -8,10 +9,21 @@ export type LoadState<T> =
 /**
  * Runs an async storage read and tracks loading / error / ready.
  * Pass a stable function (a module-level storage function or a useCallback).
+ *
+ * Loads again when someone signs in or out (the data now comes from
+ * somewhere else) or after data is moved into the account.
  */
 export function useLoad<T>(load: () => Promise<T>) {
   const [state, setState] = useState<LoadState<T>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const { account, dataVersion } = useAuth()
+  const source = `${account?.id ?? 'device'}:${dataVersion}`
+  const [loadedSource, setLoadedSource] = useState(source)
+  // Don't show the old place's data while the new one loads.
+  if (loadedSource !== source) {
+    setLoadedSource(source)
+    setState({ status: 'loading' })
+  }
 
   useEffect(() => {
     let cancelled = false // ignore results that arrive after unmount or a newer reload
@@ -23,7 +35,7 @@ export function useLoad<T>(load: () => Promise<T>) {
     return () => {
       cancelled = true
     }
-  }, [load, attempt])
+  }, [load, attempt, source])
 
   /** Start over, showing the loading state (e.g. "Try again" after an error). */
   const reload = useCallback(() => {
