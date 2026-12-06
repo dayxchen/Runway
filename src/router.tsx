@@ -9,7 +9,10 @@ import Dashboard from './pages/Dashboard'
 import DesignSystem from './pages/DesignSystem'
 import EditTransaction from './pages/EditTransaction'
 import NotFound from './pages/NotFound'
+import CategorySettings from './pages/CategorySettings'
 import PaydaySettings from './pages/PaydaySettings'
+import RecurringEditor from './pages/RecurringEditor'
+import RecurringList from './pages/RecurringList'
 import RouteError from './pages/RouteError'
 import Settings from './pages/Settings'
 
@@ -36,6 +39,10 @@ export const router = createBrowserRouter([
       { path: 'transactions/:id', Component: EditTransaction },
       { path: 'connect-bank', Component: ConnectBank },
       { path: 'settings/payday', Component: PaydaySettings },
+      { path: 'settings/recurring', Component: RecurringList },
+      { path: 'settings/recurring/new', Component: RecurringEditor },
+      { path: 'settings/recurring/:id', Component: RecurringEditor },
+      { path: 'settings/categories', Component: CategorySettings },
     ],
   },
 ])

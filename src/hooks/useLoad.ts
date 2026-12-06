@@ -25,9 +25,12 @@ export function useLoad<T>(load: () => Promise<T>) {
     }
   }, [load, attempt])
 
+  /** Start over, showing the loading state (e.g. "Try again" after an error). */
   const reload = useCallback(() => {
     setState({ status: 'loading' })
     setAttempt((n) => n + 1)
   }, [])
-  return { ...state, reload } as LoadState<T> & { reload: () => void }
+  /** Re-read in the background after a change, keeping what's on screen meanwhile. */
+  const refresh = useCallback(() => setAttempt((n) => n + 1), [])
+  return { ...state, reload, refresh } as LoadState<T> & { reload: () => void; refresh: () => void }
 }

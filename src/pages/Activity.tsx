@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
 import { useLoad } from '../hooks/useLoad'
 import { dayLabel } from '../lib/dates'
 import { formatMoney } from '../lib/money'
+import { syncRecurring } from '../lib/recurring'
 import { listCategories, listTransactions } from '../lib/storage'
 import { groupByDay, matchesSearch } from '../lib/transactions'
 import type { Category, Transaction } from '../lib/types'
@@ -32,7 +33,11 @@ const filterTests: Record<Filter, (tx: Transaction) => boolean> = {
   bank: (tx) => tx.source === 'plaid',
 }
 
-const loadActivity = () => Promise.all([listTransactions(), listCategories()])
+// Recurring bills that came due are added first, so they show up in the list.
+const loadActivity = async () => {
+  await syncRecurring()
+  return Promise.all([listTransactions(), listCategories()])
+}
 
 function isFilter(value: string | null): value is Filter {
   return FILTERS.some((f) => f.value === value)

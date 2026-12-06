@@ -15,7 +15,7 @@ interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const styles: Record<Variant, { base: string; on: string; off: string }> = {
   choice: {
     base: 'py-2.25',
-    on: 'bg-marigold text-ink font-semibold',
+    on: 'bg-marigold text-on-marigold font-semibold',
     off: 'bg-paper text-ink font-medium hover:bg-line',
   },
   filter: {

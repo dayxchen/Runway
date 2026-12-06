@@ -1,4 +1,4 @@
-import { format, isSameYear, isToday, isValid, isYesterday, parseISO } from 'date-fns'
+import { addMonths, format, isSameYear, isToday, isValid, isYesterday, parseISO } from 'date-fns'
 
 /*
  * Dates are stored as "YYYY-MM-DD" strings in the user's local calendar.
@@ -38,4 +38,14 @@ export function friendlyDate(iso: string): string {
   if (isToday(date)) return `Today, ${shortDate(date)}`
   if (isYesterday(date)) return `Yesterday, ${shortDate(date)}`
   return shortDate(date)
+}
+
+/** "2026-12" moved by `step` months: shiftMonth("2026-12", 1) → "2027-01". */
+export function shiftMonth(month: string, step: number): string {
+  return format(addMonths(parseISO(`${month}-01`), step), 'yyyy-MM')
+}
+
+/** "December", or "January 2027" outside the current year. */
+export function monthName(month: string): string {
+  return format(parseISO(`${month}-01`), month.slice(0, 4) === todayISO().slice(0, 4) ? 'MMMM' : 'MMMM yyyy')
 }

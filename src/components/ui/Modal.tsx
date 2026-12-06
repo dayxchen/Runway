@@ -46,7 +46,7 @@ export function Modal({ open, onClose, labelledBy, describedBy, initialFocus, lo
       }}
       // A click on the backdrop lands on the <dialog> element itself.
       onClick={(e) => e.target === e.currentTarget && !locked && onClose()}
-      className={cn('m-auto w-[calc(100%-2.5rem)] max-w-[350px] rounded-sheet bg-surface text-ink backdrop:bg-ink/40', !flush && 'p-6', className)}
+      className={cn('m-auto w-[calc(100%-2.5rem)] max-w-[350px] rounded-sheet bg-surface text-ink backdrop:bg-scrim', !flush && 'p-6', className)}
     >
       {children}
     </dialog>

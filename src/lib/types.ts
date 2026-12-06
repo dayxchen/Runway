@@ -37,6 +37,23 @@ export type CategoryIconName =
   | 'ellipsis'
   | 'banknote'
   | 'hand-coins'
+  // Extra icons for categories people create themselves.
+  | 'house'
+  | 'car'
+  | 'coffee'
+  | 'heart-pulse'
+  | 'gift'
+  | 'plane'
+  | 'dumbbell'
+  | 'graduation-cap'
+  | 'paw-print'
+  | 'baby'
+  | 'shirt'
+  | 'smartphone'
+  | 'film'
+  | 'piggy-bank'
+  | 'briefcase'
+  | 'sparkles'
 
 export interface Category {
   id: string
@@ -46,6 +63,11 @@ export interface Category {
   type: TransactionType
 }
 
+/**
+ * A monthly limit for one category. A budget repeats: it applies to its
+ * month and every later month until a later budget for the same category
+ * replaces it. limitCents 0 means "no budget from this month on".
+ */
 export interface Budget {
   id: string
   categoryId: string
@@ -60,10 +82,18 @@ export interface Recurring {
   categoryId: string
   merchant?: string
   frequency: Frequency
-  nextDate: string // "YYYY-MM-DD"
+  nextDate: string // "YYYY-MM-DD": the next time it's due (not yet added)
+  /**
+   * The date the schedule counts from. Kept so monthly dates don't drift
+   * (Jan 31 → Feb 28 → Mar 31). Older items without it count from nextDate.
+   */
+  startDate?: string
 }
 
 export interface Settings {
   paydayFrequency: Frequency
   nextPayday: string // "YYYY-MM-DD"
 }
+
+/** Light / dark appearance. "system" follows the phone's setting. */
+export type ThemePreference = 'system' | 'light' | 'dark'

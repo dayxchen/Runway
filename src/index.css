@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Dark mode is driven by <html data-theme="dark"> (wired up in Phase 6). */
+/* Dark mode is driven by <html data-theme="dark"> (see lib/theme.ts). */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /*
@@ -8,8 +8,13 @@
  * Components never reference these directly: they use the Tailwind names
  * defined in @theme below (bg-paper, text-ink, ...). Dark mode only has to
  * redefine this block.
+ *
+ * [data-theme=light] also matches inside dark mode, so a part of the page
+ * can stay light: the marigold hero keeps its navy text in both themes.
  */
-:root {
+:root,
+[data-theme="light"] {
+  color-scheme: light;
   --paper: #eef1f5;
   --surface: #ffffff;
   --ink: #14213d;
@@ -34,6 +39,42 @@
   --tint-violet: #e9e3f7;
   --tint-teal: #d7efed;
   --tint-neutral: #e6e9ef;
+
+  /* Text on marigold stays navy in both themes (selected chips and days). */
+  --on-marigold: #14213d;
+  /* Dimmed page behind dialogs. */
+  --scrim: rgb(20 33 61 / 0.4);
+  --shadow-color: #14213d;
+}
+
+/*
+ * Dark versions of the same tokens: a deep navy page, lifted navy cards,
+ * and lighter green / red so they stay readable. Every text pairing passes
+ * WCAG AA (muted is 6.7:1 or better).
+ */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0e1424;
+  --surface: #19213a;
+  --ink: #e8ecf4;
+  --muted: #a0a8ba;
+  --line: #2c3653;
+  --marigold: #f2b632;
+  --marigold-soft: #3a2f14;
+  --income: #5cc99a;
+  --over: #ff7d72;
+  --over-soft: #40201f;
+
+  --tint-marigold: var(--marigold-soft);
+  --tint-green: #1a3a2d;
+  --tint-red: var(--over-soft);
+  --tint-blue: #1e2d4e;
+  --tint-violet: #2e2752;
+  --tint-teal: #163a3a;
+  --tint-neutral: #262f45;
+
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow-color: #000000;
 }
 
 /* Drop Tailwind's default palette so only our named tokens exist. */
@@ -61,9 +102,11 @@
   --color-tint-violet: var(--tint-violet);
   --color-tint-teal: var(--tint-teal);
   --color-tint-neutral: var(--tint-neutral);
+  --color-on-marigold: var(--on-marigold);
+  --color-scrim: var(--scrim);
 
   /* Raised segment in the Expense / Income toggle (Figma: 0 1px 3px ink @ 8%). */
-  --shadow-raised: 0 1px 3px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  --shadow-raised: 0 1px 3px 0 color-mix(in srgb, var(--shadow-color) 8%, transparent);
 }
 
 @theme {
@@ -107,7 +150,7 @@
 
 @layer base {
   html {
-    background-color: var(--color-paper);
+    background-color: var(--paper);
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -116,13 +159,13 @@
   /* On wider screens the phone column sits on a slightly darker backdrop. */
   @media (min-width: 640px) {
     html {
-      background-color: var(--color-line);
+      background-color: var(--line);
     }
   }
 
   body {
     font-family: var(--font-sans);
-    color: var(--color-ink);
+    color: var(--ink);
     font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -130,8 +173,15 @@
 
   /* One visible focus style for every interactive element (keyboard only). */
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
+  }
+
+  /* Set for a moment while the theme changes (see lib/theme.ts). */
+  [data-theme-switching] *,
+  [data-theme-switching] *::before,
+  [data-theme-switching] *::after {
+    transition: none !important;
   }
 
   button:not(:disabled),

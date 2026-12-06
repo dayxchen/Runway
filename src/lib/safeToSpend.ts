@@ -58,7 +58,9 @@ export function upcomingBills(recurring: Recurring[], from: string, before: stri
   return recurring
     .filter((r) => r.type === 'expense')
     .flatMap((r) =>
-      occurrencesBetween(r.nextDate, r.frequency, from, before).map((date) => ({
+      // Count from the schedule's anchor, but never before nextDate: earlier
+      // dates have already been added as transactions.
+      occurrencesBetween(r.startDate ?? r.nextDate, r.frequency, r.nextDate > from ? r.nextDate : from, before).map((date) => ({
         recurringId: r.id,
         merchant: r.merchant,
         categoryId: r.categoryId,

@@ -6,6 +6,8 @@ interface BudgetRowProps {
   name: string
   spentCents: number
   limitCents: number
+  /** Makes the row a button that opens the budget editor. */
+  onEdit?: () => void
 }
 
 const fillColor: Record<BudgetLevel, string> = {
@@ -23,22 +25,41 @@ function statusText(level: BudgetLevel, remainingCents: number): string {
 }
 
 /** Category budget: name, "spent of limit", progress bar, status (Figma: Budget row). */
-export function BudgetRow({ name, spentCents, limitCents }: BudgetRowProps) {
+export function BudgetRow({ name, spentCents, limitCents, onEdit }: BudgetRowProps) {
   const { percent, level, remainingCents } = budgetStatus(spentCents, limitCents)
 
-  return (
-    <div className="flex flex-col gap-2 py-3.5">
-      <div className="flex items-center gap-2">
+  // Spans (not divs / p) so the whole row can sit inside a <button>.
+  const content = (
+    <>
+      <span className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-body font-semibold text-ink">{name}</span>
         <span className="shrink-0 text-label leading-5 font-medium text-muted">
           {formatMoney(spentCents, { whole: true })} of {formatMoney(limitCents, { whole: true })}
         </span>
-      </div>
-      {/* The text below says the same thing, so the bar is hidden from screen readers. */}
-      <div aria-hidden className="h-2 overflow-hidden rounded-full bg-paper">
-        <div className={cn('h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300', fillColor[level])} style={{ width: `${percent}%` }} />
-      </div>
-      <p className={cn('text-caption', level === 'over' ? 'text-over' : 'text-muted')}>{statusText(level, remainingCents)}</p>
-    </div>
+      </span>
+      {/* The text says the same thing, so the bar is hidden from screen readers. */}
+      <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-paper">
+        <span
+          className={cn('block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300', fillColor[level])}
+          style={{ width: `${percent}%` }}
+        />
+      </span>
+      <span className={cn('text-caption', level === 'over' ? 'text-over' : 'text-muted')}>{statusText(level, remainingCents)}</span>
+    </>
+  )
+
+  const layout = 'flex flex-col gap-2 py-3.5'
+  if (!onEdit) return <div className={layout}>{content}</div>
+
+  return (
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-haspopup="dialog"
+      // -mx-2/px-2 gives the hover and focus states room, like transaction rows.
+      className={cn(layout, '-mx-2 w-[calc(100%+1rem)] rounded-tile px-2 text-left transition-colors hover:bg-paper/50')}
+    >
+      {content}
+    </button>
   )
 }

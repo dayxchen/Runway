@@ -8,13 +8,15 @@
 import { DEFAULT_CATEGORIES } from './categories'
 import { isISODate } from './dates'
 import { newId } from './id'
-import type { Category, Recurring, Settings, Transaction } from './types'
+import type { Budget, Category, Frequency, Recurring, Settings, ThemePreference, Transaction, TransactionType } from './types'
 
 const KEYS = {
   categories: 'sts:categories:v1',
   transactions: 'sts:transactions:v1',
   recurring: 'sts:recurring:v1',
   settings: 'sts:settings:v1',
+  budgets: 'sts:budgets:v1',
+  theme: 'sts:theme:v1',
 } as const
 
 export class StorageError extends Error {
@@ -50,12 +52,78 @@ function write(key: string, value: unknown): void {
 
 // --- Categories ---
 
-/** Returns the user's categories, seeding the defaults on first use. */
-export async function listCategories(): Promise<Category[]> {
+function readCategories(): Category[] {
   const stored = read<Category[]>(KEYS.categories)
   if (stored) return stored
   write(KEYS.categories, DEFAULT_CATEGORIES)
   return DEFAULT_CATEGORIES
+}
+
+/** Returns the user's categories, seeding the defaults on first use. */
+export async function listCategories(): Promise<Category[]> {
+  return readCategories()
+}
+
+/**
+ * Where things go when their category is deleted. These two can't be
+ * deleted themselves, so every transaction always has a home.
+ */
+export const FALLBACK_CATEGORY: Record<TransactionType, string> = { expense: 'other', income: 'other-income' }
+const PROTECTED_CATEGORIES = new Set(Object.values(FALLBACK_CATEGORY))
+
+export function canDeleteCategory(id: string): boolean {
+  return !PROTECTED_CATEGORIES.has(id)
+}
+
+export type CategoryInput = Omit<Category, 'id'>
+
+function assertValidCategory(category: CategoryInput & { id?: string }, all: Category[]): void {
+  const name = category.name.trim()
+  if (!name) throw new StorageError('Give the category a name.')
+  if (name.length > 30) throw new StorageError('Keep the name to 30 characters or fewer.')
+  const clash = all.find(
+    (c) => c.id !== category.id && c.type === category.type && c.name.trim().toLowerCase() === name.toLowerCase(),
+  )
+  if (clash) throw new StorageError(`You already have a category called ${clash.name}.`)
+}
+
+export async function createCategory(input: CategoryInput): Promise<Category> {
+  const all = readCategories()
+  assertValidCategory(input, all)
+  const category: Category = { ...input, name: input.name.trim(), id: newId() }
+  write(KEYS.categories, [...all, category])
+  return category
+}
+
+/** Updates name, color and icon. The type (spending / income) never changes. */
+export async function updateCategory(category: Category): Promise<Category> {
+  const all = readCategories()
+  const existing = all.find((c) => c.id === category.id)
+  if (!existing) throw new StorageError('This category no longer exists.')
+  const updated: Category = { ...category, name: category.name.trim(), type: existing.type }
+  assertValidCategory(updated, all)
+  write(
+    KEYS.categories,
+    all.map((c) => (c.id === updated.id ? updated : c)),
+  )
+  return updated
+}
+
+/**
+ * Deletes a category. Its transactions and recurring items move to "Other"
+ * (or "Other income"), and its budgets are removed.
+ */
+export async function deleteCategory(id: string): Promise<void> {
+  const all = readCategories()
+  const category = all.find((c) => c.id === id)
+  if (!category) return
+  if (!canDeleteCategory(id)) throw new StorageError(`${category.name} can't be deleted. It's where things go when a category is removed.`)
+  const fallback = FALLBACK_CATEGORY[category.type]
+
+  write(KEYS.transactions, readTransactions().map((t) => (t.categoryId === id ? { ...t, categoryId: fallback } : t)))
+  write(KEYS.recurring, readRecurring().map((r) => (r.categoryId === id ? { ...r, categoryId: fallback } : r)))
+  write(KEYS.budgets, readBudgets().filter((b) => b.categoryId !== id))
+  write(KEYS.categories, all.filter((c) => c.id !== id))
 }
 
 // --- Transactions ---
@@ -122,10 +190,87 @@ export async function deleteTransaction(id: string): Promise<void> {
   )
 }
 
-// --- Recurring items (managed from Settings in Phase 6) ---
+// --- Budgets ---
 
-export async function listRecurring(): Promise<Recurring[]> {
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
+
+function readBudgets(): Budget[] {
+  return read<Budget[]>(KEYS.budgets) ?? []
+}
+
+/** Every budget entry. Use effectiveBudgets() in lib/budgets.ts to get a month's limits. */
+export async function listBudgets(): Promise<Budget[]> {
+  return readBudgets()
+}
+
+/**
+ * Sets a category's limit from `month` on (until a later entry changes it).
+ * Pass 0 to remove the budget from that month on.
+ */
+export async function setBudget(categoryId: string, month: string, limitCents: number): Promise<void> {
+  if (!MONTH_PATTERN.test(month)) throw new StorageError("That month doesn't look right.")
+  if (!Number.isInteger(limitCents) || limitCents < 0) throw new StorageError('The budget must be $0 or more.')
+  const all = readBudgets()
+  const existing = all.find((b) => b.categoryId === categoryId && b.month === month)
+  write(
+    KEYS.budgets,
+    existing
+      ? all.map((b) => (b === existing ? { ...b, limitCents } : b))
+      : [...all, { id: newId(), categoryId, month, limitCents }],
+  )
+}
+
+// --- Recurring bills and income ---
+
+export type RecurringInput = Omit<Recurring, 'id'>
+
+const FREQUENCIES: Frequency[] = ['weekly', 'biweekly', 'monthly']
+
+function assertValidRecurring(item: RecurringInput): void {
+  if (!Number.isInteger(item.amountCents) || item.amountCents <= 0) throw new StorageError('The amount must be more than $0.')
+  if (!isISODate(item.nextDate)) throw new StorageError("That date doesn't look right.")
+  if (item.startDate !== undefined && !isISODate(item.startDate)) throw new StorageError("That date doesn't look right.")
+  if (!FREQUENCIES.includes(item.frequency)) throw new StorageError('Pick how often it repeats.')
+  if (!item.categoryId) throw new StorageError('Pick a category.')
+}
+
+function readRecurring(): Recurring[] {
   return read<Recurring[]>(KEYS.recurring) ?? []
+}
+
+/** Soonest first. */
+export async function listRecurring(): Promise<Recurring[]> {
+  return readRecurring().sort((a, b) => a.nextDate.localeCompare(b.nextDate))
+}
+
+export async function getRecurring(id: string): Promise<Recurring | null> {
+  return readRecurring().find((r) => r.id === id) ?? null
+}
+
+export async function createRecurring(input: RecurringInput): Promise<Recurring> {
+  assertValidRecurring(input)
+  const item: Recurring = { ...input, id: newId() }
+  write(KEYS.recurring, [...readRecurring(), item])
+  return item
+}
+
+export async function updateRecurring(item: Recurring): Promise<Recurring> {
+  assertValidRecurring(item)
+  const all = readRecurring()
+  if (!all.some((r) => r.id === item.id)) throw new StorageError('This recurring item no longer exists.')
+  write(
+    KEYS.recurring,
+    all.map((r) => (r.id === item.id ? item : r)),
+  )
+  return item
+}
+
+/** Stops it repeating. Transactions it already added stay. */
+export async function deleteRecurring(id: string): Promise<void> {
+  write(
+    KEYS.recurring,
+    readRecurring().filter((r) => r.id !== id),
+  )
 }
 
 // --- Settings ---
@@ -139,4 +284,24 @@ export async function saveSettings(settings: Settings): Promise<Settings> {
   if (!isISODate(settings.nextPayday)) throw new StorageError("That payday date doesn't look right.")
   write(KEYS.settings, settings)
   return settings
+}
+
+// --- Appearance (this device only) ---
+// Kept on the device even after accounts arrive: you might want dark mode
+// on your phone and light on your laptop. Synchronous so the theme can be
+// applied before the first paint.
+
+const THEMES: ThemePreference[] = ['system', 'light', 'dark']
+
+export function getThemePreference(): ThemePreference {
+  try {
+    const value = read<ThemePreference>(KEYS.theme)
+    return value && THEMES.includes(value) ? value : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
+export function saveThemePreference(theme: ThemePreference): void {
+  write(KEYS.theme, theme)
 }

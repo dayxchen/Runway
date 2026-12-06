@@ -1,18 +1,33 @@
-import { CalendarDays, Landmark, Palette } from 'lucide-react'
-import { CategoryIcon } from '../components/CategoryIcon'
+import { CalendarDays, ChevronRight, Download, Landmark, Palette, Repeat, Shapes, type LucideIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Screen } from '../components/layout/Screen'
 import { LinkRow } from '../components/ui/LinkRow'
 import { SectionLabel } from '../components/ui/SectionLabel'
+import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { Sheet } from '../components/ui/Sheet'
 import { ErrorState, LoadingState } from '../components/ui/States'
 import { useLoad } from '../hooks/useLoad'
+import { cn } from '../lib/cn'
+import { downloadCsv, transactionsToCsv } from '../lib/csv'
 import { formatShortDate, todayISO } from '../lib/dates'
 import { nextPayday } from '../lib/safeToSpend'
 import { FREQUENCY_LABELS } from '../lib/schedule'
-import { getSettings, listCategories } from '../lib/storage'
+import { getSettings, getThemePreference, listCategories, listRecurring, listTransactions } from '../lib/storage'
+import { setTheme } from '../lib/theme'
+import type { Category, Recurring, Settings as PaydaySettings, ThemePreference } from '../lib/types'
+
+const loadSettings = () => Promise.all([getSettings(), listRecurring(), listCategories()])
+
+const THEME_OPTIONS = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+] as const
+
+const linkClass = 'font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink'
 
 /** Leading tile for settings rows that aren't categories. */
-function IconTile({ icon: Icon }: { icon: typeof Landmark }) {
+function IconTile({ icon: Icon }: { icon: LucideIcon }) {
   return (
     <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-tile bg-marigold-soft text-ink">
       <Icon className="size-5" />
@@ -20,82 +35,163 @@ function IconTile({ icon: Icon }: { icon: typeof Landmark }) {
   )
 }
 
-function PaydayRow() {
-  const settings = useLoad(getSettings)
-
-  if (settings.status === 'loading') return <LoadingState label="Getting your payday…" />
-  if (settings.status === 'error') return <ErrorState title="Couldn't load your payday" body={settings.error.message} onRetry={settings.reload} />
-
-  const description = settings.data
-    ? `${FREQUENCY_LABELS[settings.data.paydayFrequency]} · next on ${formatShortDate(nextPayday(settings.data, todayISO()).date)}`
-    : "Not set yet. We're using the end of the month."
-  return <LinkRow to="/settings/payday" leading={<IconTile icon={CalendarDays} />} title="Payday" description={description} />
-}
-
-function CategoryList() {
-  const categories = useLoad(listCategories)
-
-  if (categories.status === 'loading') return <LoadingState label="Getting your categories…" />
-  if (categories.status === 'error') {
-    return <ErrorState title="Couldn't load categories" body={categories.error.message} onRetry={categories.reload} />
-  }
-
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <ul className="flex flex-col">
-      {categories.data.map((category) => (
-        <li key={category.id} className="flex items-center gap-3 py-2.5">
-          <CategoryIcon category={category} />
-          <span className="min-w-0 flex-1 truncate text-body font-semibold text-ink">{category.name}</span>
-          <span className="text-caption text-muted">{category.type === 'income' ? 'Income' : 'Spending'}</span>
-        </li>
-      ))}
-    </ul>
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <SectionLabel id={id}>{title}</SectionLabel>
+      {children}
+    </section>
   )
 }
 
-/** No Figma design yet: built from the same pieces as the other screens. */
+function paydayText(settings: PaydaySettings | null): string {
+  if (!settings) return "Not set yet. We're using the end of the month."
+  return `${FREQUENCY_LABELS[settings.paydayFrequency]} · next on ${formatShortDate(nextPayday(settings, todayISO()).date)}`
+}
+
+function recurringText(items: Recurring[]): string {
+  if (items.length === 0) return 'Add rent, bills or paychecks'
+  const bills = items.filter((r) => r.type === 'expense').length
+  const income = items.length - bills
+  const parts = [bills > 0 && `${bills} ${bills === 1 ? 'bill' : 'bills'}`, income > 0 && `${income} income`].filter(Boolean)
+  return parts.join(', ')
+}
+
+function categoriesText(categories: Category[]): string {
+  const spending = categories.filter((c) => c.type === 'expense').length
+  return `${spending} spending, ${categories.length - spending} income`
+}
+
+/** No Figma design: built from the same pieces as the other screens. */
 export default function Settings() {
+  const data = useLoad(loadSettings)
+
   return (
     <Screen title="Settings" className="gap-6">
-      <section aria-labelledby="settings-money" className="flex flex-col gap-2">
-        <SectionLabel id="settings-money">Money</SectionLabel>
-        <Sheet>
-          <PaydayRow />
-        </Sheet>
-      </section>
+      {data.status === 'loading' && <LoadingState label="Getting your settings…" />}
+      {data.status === 'error' && <ErrorState title="Couldn't load your settings" body={data.error.message} onRetry={data.reload} />}
 
-      <section aria-labelledby="settings-bank" className="flex flex-col gap-2">
-        <SectionLabel id="settings-bank">Bank</SectionLabel>
+      {data.status === 'ready' && (
+        <>
+          <Section id="settings-money" title="Money">
+            {/* Rows wrapped so the divider is straight, not bent by the rows' rounded corners. */}
+            <Sheet divided>
+              <div>
+                <LinkRow to="/settings/payday" leading={<IconTile icon={CalendarDays} />} title="Payday" description={paydayText(data.data[0])} />
+              </div>
+              <div>
+                <LinkRow to="/settings/recurring" leading={<IconTile icon={Repeat} />} title="Recurring" description={recurringText(data.data[1])} />
+              </div>
+            </Sheet>
+          </Section>
+
+          <Section id="settings-categories" title="Categories">
+            <Sheet>
+              <LinkRow to="/settings/categories" leading={<IconTile icon={Shapes} />} title="Categories" description={categoriesText(data.data[2])} />
+            </Sheet>
+          </Section>
+        </>
+      )}
+
+      <Section id="settings-appearance" title="Appearance">
+        <ThemeSetting />
+      </Section>
+
+      <Section id="settings-data" title="Your data">
+        <Sheet>
+          <ExportRow />
+        </Sheet>
+      </Section>
+
+      <Section id="settings-bank" title="Bank">
         <Sheet>
           <LinkRow to="/connect-bank" leading={<IconTile icon={Landmark} />} title="Connect a bank" description="Bring in transactions automatically" />
         </Sheet>
-      </section>
+      </Section>
 
-      <section aria-labelledby="settings-categories" className="flex flex-col gap-2">
-        <SectionLabel id="settings-categories">Categories</SectionLabel>
-        <Sheet>
-          <CategoryList />
-        </Sheet>
-      </section>
-
-      <section aria-labelledby="settings-about" className="flex flex-col gap-2">
-        <SectionLabel id="settings-about">About</SectionLabel>
+      <Section id="settings-about" title="About">
         <Sheet>
           <LinkRow to="/design" leading={<IconTile icon={Palette} />} title="Design system" description="Colors, type and components" />
         </Sheet>
         {/* Credits for the free services we use (Hunter asks for a link back). */}
         <p className="px-1 text-caption text-muted">
           Company logos by{' '}
-          <a href="https://hunter.io/api/logo" target="_blank" rel="noopener" className="font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink">
+          <a href="https://hunter.io/api/logo" target="_blank" rel="noopener" className={linkClass}>
             Hunter
           </a>
           . Exchange rates by{' '}
-          <a href="https://frankfurter.dev" target="_blank" rel="noopener" className="font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink">
+          <a href="https://frankfurter.dev" target="_blank" rel="noopener" className={linkClass}>
             Frankfurter
           </a>
           .
         </p>
-      </section>
+      </Section>
     </Screen>
+  )
+}
+
+function ThemeSetting() {
+  const [theme, setThemeState] = useState<ThemePreference>(getThemePreference)
+  return (
+    <div className="flex flex-col gap-2">
+      {/* On a white card, so the paper track stands out from the paper screen. */}
+      <div className="rounded-sheet bg-surface p-1.5">
+        <SegmentedControl
+          label="Appearance"
+          options={THEME_OPTIONS}
+          value={theme}
+          onChange={(next) => {
+            setTheme(next)
+            setThemeState(next)
+          }}
+        />
+      </div>
+      <p className="px-1 text-caption text-muted">
+        {theme === 'system' ? "Matches your phone's light or dark setting." : 'Only changes this device.'}
+      </p>
+    </div>
+  )
+}
+
+/** Downloads every transaction as a CSV file for spreadsheets. */
+function ExportRow() {
+  const [status, setStatus] = useState<{ kind: 'idle' | 'busy' | 'done' | 'error'; message?: string }>({ kind: 'idle' })
+
+  async function handleExport() {
+    setStatus({ kind: 'busy' })
+    try {
+      const [transactions, categories] = await Promise.all([listTransactions(), listCategories()])
+      if (transactions.length === 0) {
+        setStatus({ kind: 'done', message: 'Nothing to export yet. Add a transaction first.' })
+        return
+      }
+      downloadCsv(`safe-to-spend-transactions-${todayISO()}.csv`, transactionsToCsv(transactions, categories))
+      const n = transactions.length
+      setStatus({ kind: 'done', message: `Downloaded ${n} ${n === 1 ? 'transaction' : 'transactions'}.` })
+    } catch (error) {
+      setStatus({ kind: 'error', message: error instanceof Error ? error.message : "Couldn't export. Please try again." })
+    }
+  }
+
+  return (
+    <div className="flex flex-col">
+      <button
+        type="button"
+        onClick={handleExport}
+        disabled={status.kind === 'busy'}
+        className="-mx-2 flex items-center gap-3 rounded-tile px-2 py-2.5 text-left transition-colors hover:bg-paper/70 active:bg-paper disabled:opacity-60"
+      >
+        <IconTile icon={Download} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-body font-semibold text-ink">Export transactions</span>
+          <span className="truncate text-caption text-muted">A CSV file for Excel, Numbers or Google Sheets</span>
+        </span>
+        <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
+      </button>
+      {/* Announced to screen readers, since a download gives no other feedback. */}
+      <p role="status" className={cn(status.message ? 'pb-2.5 text-caption' : 'sr-only', status.kind === 'error' ? 'text-over' : 'text-muted')}>
+        {status.message}
+      </p>
+    </div>
   )
 }

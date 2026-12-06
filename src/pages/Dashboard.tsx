@@ -11,6 +11,7 @@ import { Sheet } from '../components/ui/Sheet'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
 import { useLoad } from '../hooks/useLoad'
 import { todayISO } from '../lib/dates'
+import { syncRecurring } from '../lib/recurring'
 import { calculateSafeToSpend, spendingByCategory } from '../lib/safeToSpend'
 import { getSettings, listCategories, listRecurring, listTransactions } from '../lib/storage'
 import type { Category, Transaction } from '../lib/types'
@@ -18,7 +19,11 @@ import type { Category, Transaction } from '../lib/types'
 const RECENT_COUNT = 4
 const CHART_CATEGORIES = 5 // the rest fold into "Everything else"
 
-const loadDashboard = () => Promise.all([listTransactions(), listCategories(), listRecurring(), getSettings()])
+// Opening the app adds any recurring bills or income that came due, then works out the number.
+const loadDashboard = async () => {
+  await syncRecurring()
+  return Promise.all([listTransactions(), listCategories(), listRecurring(), getSettings()])
+}
 
 export default function Dashboard() {
   const data = useLoad(loadDashboard)

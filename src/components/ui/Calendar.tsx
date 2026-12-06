@@ -159,7 +159,7 @@ export function Calendar({ value, onSelect, min, focusRef }: CalendarProps) {
                         'relative mx-auto flex size-10 items-center justify-center rounded-full text-body tabular-nums',
                         'transition-[background-color,scale] duration-150',
                         selected
-                          ? 'bg-marigold text-ink'
+                          ? 'bg-marigold text-on-marigold'
                           : disabled
                             ? 'cursor-not-allowed text-muted opacity-50'
                             : 'text-ink hover:bg-paper',

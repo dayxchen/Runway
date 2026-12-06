@@ -46,6 +46,8 @@ export function SafeToSpendHero({ summary, onExplain }: SafeToSpendHeroProps) {
   return (
     <section
       aria-labelledby="safe-to-spend"
+      // Always the light palette: navy on marigold reads well in both themes.
+      data-theme="light"
       className="rounded-b-hero bg-marigold px-6 pt-[calc(env(safe-area-inset-top)+1rem)] pb-7 text-ink"
     >
       <p className="flex min-h-9 items-center text-button font-semibold">Hi there</p>

@@ -9,7 +9,8 @@ interface AmountInputProps {
   onChange: (value: string) => void
   /** ISO code of the amount being typed, e.g. "USD" or "EUR". */
   currency: string
-  onCurrencyClick: () => void
+  /** Opens the currency picker. Without it the pill is just a label. */
+  onCurrencyClick?: () => void
   error?: string
   autoFocus?: boolean
   inputRef?: Ref<HTMLInputElement>
@@ -82,21 +83,25 @@ export function AmountInput({ value, onChange, currency, onCurrencyClick, error,
         </span>
       </div>
 
-      <button
-        type="button"
-        onClick={onCurrencyClick}
-        aria-haspopup="dialog"
-        aria-label={`Currency: ${currencyName(currency)}. Change currency`}
-        className={cn(
-          'relative inline-flex items-center gap-1 rounded-full bg-paper py-1.5 pr-2 pl-3 text-[13px] leading-4 font-semibold text-ink',
-          'transition-colors duration-150 hover:bg-line',
-          // 28px pill, 44px tap area.
-          'after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[""]',
-        )}
-      >
-        {currency}
-        <ChevronDown aria-hidden className="size-3.5" strokeWidth={2.5} />
-      </button>
+      {!onCurrencyClick ? (
+        <span className="rounded-full bg-paper px-3 py-1.5 text-[13px] leading-4 font-semibold text-ink">{currency}</span>
+      ) : (
+        <button
+          type="button"
+          onClick={onCurrencyClick}
+          aria-haspopup="dialog"
+          aria-label={`Currency: ${currencyName(currency)}. Change currency`}
+          className={cn(
+            'relative inline-flex items-center gap-1 rounded-full bg-paper py-1.5 pr-2 pl-3 text-[13px] leading-4 font-semibold text-ink',
+            'transition-colors duration-150 hover:bg-line',
+            // 28px pill, 44px tap area.
+            'after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[""]',
+          )}
+        >
+          {currency}
+          <ChevronDown aria-hidden className="size-3.5" strokeWidth={2.5} />
+        </button>
+      )}
 
       {error && (
         <p id={errorId} role="alert" className="text-caption font-medium text-over">
