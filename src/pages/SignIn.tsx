@@ -63,7 +63,7 @@ export default function SignIn() {
 function Intro({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
-      <span aria-hidden className="flex size-18 items-center justify-center rounded-[20px] bg-marigold-soft text-ink">
+      <span aria-hidden className="flex size-18 items-center justify-center rounded-[24px] bg-marigold text-on-marigold">
         <Icon className="size-9" strokeWidth={1.75} />
       </span>
       <h1 className="font-display text-title font-bold text-ink">{title}</h1>

@@ -100,5 +100,14 @@ export interface Settings {
   nextPayday: string // "YYYY-MM-DD"
 }
 
+/** A connected bank (Plaid). The access token stays on the server; this is all the app sees. */
+export interface BankConnection {
+  id: string
+  institutionName: string
+  lastSyncedAt: string | null
+  /** Why the last update failed, if it did. */
+  error: string | null
+}
+
 /** Light / dark appearance. "system" follows the phone's setting. */
 export type ThemePreference = 'system' | 'light' | 'dark'

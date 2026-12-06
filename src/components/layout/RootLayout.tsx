@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Outlet, ScrollRestoration } from 'react-router'
+import { useBankAutoSync } from '../../hooks/useBankAutoSync'
 import { MoveDataOffer } from '../account/MoveDataOffer'
 
 /** Phone-width column. Full width on phones, centered on larger screens. */
@@ -8,6 +9,7 @@ export function PhoneColumn({ children }: { children: ReactNode }) {
 }
 
 export function RootLayout() {
+  useBankAutoSync()
   return (
     <PhoneColumn>
       <Outlet />

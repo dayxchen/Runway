@@ -1,4 +1,4 @@
-import type { Category, TransactionType } from './types'
+import type { Category, TransactionType } from './types.js' // .js ending: this file is also used by the server (Node ESM)
 
 /**
  * Categories every new account starts with. Ids are stable slugs so seeded

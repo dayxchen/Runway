@@ -102,6 +102,23 @@ create table if not exists public.user_settings (
   updated_at       timestamptz not null default now()
 );
 
+-- Bank connections (Phase 8). Holds each Plaid access token, which must
+-- never reach a browser: RLS is on with NO policies and no grants for anon or
+-- authenticated, so only the server (secret key, service_role) can read it.
+create table if not exists public.plaid_items (
+  item_id          text primary key,
+  user_id          uuid not null references auth.users (id) on delete cascade,
+  access_token     text not null,
+  institution_id   text,
+  institution_name text,
+  cursor           text, -- where /transactions/sync left off
+  last_synced_at   timestamptz,
+  last_error       text,
+  created_at       timestamptz not null default now()
+);
+
+create index if not exists plaid_items_by_user on public.plaid_items (user_id);
+
 -- ---------------------------------------------------------------------------
 -- Access: signed-in people get their own rows, nobody else gets anything
 -- ---------------------------------------------------------------------------
@@ -116,6 +133,14 @@ alter table public.user_settings enable row level security;
 
 revoke all on public.categories, public.transactions, public.budgets, public.recurring, public.user_settings from anon, authenticated;
 grant select, insert, update, delete on public.categories, public.transactions, public.budgets, public.recurring, public.user_settings to authenticated;
+
+-- The server (/api functions, using the secret key) adds bank transactions
+-- for people. service_role skips RLS but still needs table access.
+grant select, insert, update, delete on public.categories, public.transactions, public.plaid_items to service_role;
+
+-- Bank tokens: server only. No policies, so signed-in people can't read them either.
+alter table public.plaid_items enable row level security;
+revoke all on public.plaid_items from anon, authenticated;
 
 -- categories
 drop policy if exists "Read own categories" on public.categories;

@@ -1,6 +1,7 @@
-import { CalendarDays, ChevronRight, Download, Landmark, Palette, Repeat, Shapes } from 'lucide-react'
+import { CalendarDays, ChevronRight, Download, Palette, Repeat, Shapes } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { AccountSetting } from '../components/account/AccountSetting'
+import { BankSetting } from '../components/account/BankSetting'
 import { Screen } from '../components/layout/Screen'
 import { IconTile } from '../components/ui/IconTile'
 import { LinkRow } from '../components/ui/LinkRow'
@@ -101,9 +102,7 @@ export default function Settings() {
       </Section>
 
       <Section id="settings-bank" title="Bank">
-        <Sheet>
-          <LinkRow to="/connect-bank" leading={<IconTile icon={Landmark} />} title="Connect a bank" description="Bring in transactions automatically" />
-        </Sheet>
+        <BankSetting />
       </Section>
 
       <Section id="settings-about" title="About">

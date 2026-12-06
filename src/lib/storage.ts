@@ -18,6 +18,9 @@ import { StorageError } from './storageError'
 import type { Category, Frequency, Recurring, Settings, ThemePreference, Transaction } from './types'
 
 export { FALLBACK_CATEGORY } from './categories'
+// Bank connections go through our /api functions (the server holds the Plaid tokens).
+export { connectBank, createBankLinkToken, disconnectBank, listBankConnections, syncBanks } from './bankApi'
+export type { BankSyncResult } from './bankApi'
 export { StorageError } from './storageError'
 
 /** Picked on every call, so signing in or out switches straight away. */

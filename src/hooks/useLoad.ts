@@ -17,11 +17,12 @@ export function useLoad<T>(load: () => Promise<T>) {
   const [state, setState] = useState<LoadState<T>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const { account, dataVersion } = useAuth()
-  const source = `${account?.id ?? 'device'}:${dataVersion}`
-  const [loadedSource, setLoadedSource] = useState(source)
-  // Don't show the old place's data while the new one loads.
-  if (loadedSource !== source) {
-    setLoadedSource(source)
+  const owner = account?.id ?? 'device'
+  const [loadedOwner, setLoadedOwner] = useState(owner)
+  // Someone else's data (or the device's): don't show the old data while the new loads.
+  // A data refresh (e.g. bank transactions arrived) re-reads quietly instead.
+  if (loadedOwner !== owner) {
+    setLoadedOwner(owner)
     setState({ status: 'loading' })
   }
 
@@ -35,7 +36,7 @@ export function useLoad<T>(load: () => Promise<T>) {
     return () => {
       cancelled = true
     }
-  }, [load, attempt, source])
+  }, [load, attempt, owner, dataVersion])
 
   /** Start over, showing the loading state (e.g. "Try again" after an error). */
   const reload = useCallback(() => {

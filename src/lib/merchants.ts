@@ -5,7 +5,7 @@
  * We need the merchant's domain for that: from the built-in list below,
  * from what the person typed before, or typed now.
  */
-import type { Transaction } from './types'
+import type { Transaction } from './types.js' // .js ending: this file is also used by the server (Node ESM)
 
 /** Common US merchants. Aliases cover other ways people (and banks) write them. */
 const KNOWN: { domain: string; names: string[] }[] = [
